@@ -8,13 +8,17 @@
 import Foundation
 
 enum LyricPlaySync {
-    /// Current Lvoq Show Bonjour type.
+    /// Renamed type. Lvoq Show does not advertise this yet.
     static let bonjourType = "_lvoqshow-sync._tcp"
-    /// Legacy Lyriora type kept so older companion builds still appear.
+    /// Type the running Lvoq Show build publishes. Browsing the renamed type
+    /// is denied by mDNS and stalls discovery of this service.
     static let legacyBonjourType = "_lyriora-sync._tcp"
-    static let browseTypes = [bonjourType, legacyBonjourType]
+    static let browseTypes = [legacyBonjourType]
     static let bonjourDomain = "local."
     static let serviceName = "Lvoq Show"
+    /// Port Lvoq Show binds so a companion on the same Mac can connect when Bonjour is denied.
+    static let loopbackPort: UInt16 = 47621
+    static let loopbackHost = "127.0.0.1"
 }
 
 enum LyricPlaySyncMessageKind: String, Codable, Sendable {

@@ -8,6 +8,13 @@ import Testing
 @testable import LvoqPlayback
 
 struct LyricPlaySyncMediaTests {
+    @Test func discoversTheServiceLvoqShowActuallyPublishes() {
+        #expect(LyricPlaySync.browseTypes == ["_lyriora-sync._tcp"])
+        #expect(LyricPlaySync.loopbackPort == 47621)
+        #expect(LyricPlaySync.loopbackHost == "127.0.0.1")
+        #expect(LyricPlaySync.bonjourType == "_lvoqshow-sync._tcp")
+    }
+
     @Test func encodesShowMediaCommandWithHideLyrics() throws {
         let assetID = UUID()
         let command = ShowMediaCommand(

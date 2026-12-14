@@ -28,6 +28,7 @@ final class LyricPlaySyncClient {
 
     private static let browseTimeout: TimeInterval = 12
     private static let requestTimeout: TimeInterval = 5
+    private static let loopbackTimeout: TimeInterval = 2
 
     func startBrowsing() {
         guard browsers.isEmpty else { return }
@@ -72,8 +73,11 @@ final class LyricPlaySyncClient {
             using: parameters
         )
 
-        browser.stateUpdateHandler = { _ in
-            // One Bonjour type can fail while the other is still browsing.
+        browser.stateUpdateHandler = { [weak self] state in
+            guard case .failed = state else { return }
+            Task { @MainActor in
+                self?.retireFailedBrowser(browser, type: type)
+            }
         }
 
         browser.browseResultsChangedHandler = { [weak self] results, _ in
@@ -84,6 +88,18 @@ final class LyricPlaySyncClient {
 
         browser.start(queue: queue)
         browsers.append(browser)
+    }
+
+    /// A denied browse stays registered with mDNS and blocks the service Lvoq Show actually publishes.
+    private func retireFailedBrowser(_ browser: NWBrowser, type: String) {
+        browser.cancel()
+        browsers.removeAll { $0 === browser }
+        guard resolvedBonjourType == type else { return }
+        resolvedEndpoint = nil
+        resolvedBonjourType = nil
+        if case .connected = connectionState {
+            connectionState = .searching
+        }
     }
 
     func stopBrowsing() {
@@ -201,100 +217,161 @@ final class LyricPlaySyncClient {
             if let waitForPrior {
                 await waitForPrior.value
             }
-            return try await self.sendWithTimeout(message)
+            return try await self.sendUnserialized(message)
         }
         syncSendBarrier = Task { _ = await sendTask.result }
 
         return try await sendTask.value
     }
 
-    private func sendWithTimeout(_ message: LyricPlaySyncMessage) async throws -> LyricPlaySyncMessage {
-        try await withThrowingTaskGroup(of: LyricPlaySyncMessage.self) { group in
-            group.addTask { try await self.sendUnserialized(message) }
-            group.addTask {
-                try await Task.sleep(for: .seconds(Self.requestTimeout))
-                throw LyricPlaySyncTransportError.timedOut
-            }
-
-            guard let response = try await group.next() else {
-                throw LyricPlaySyncTransportError.timedOut
-            }
-            group.cancelAll()
-            return response
-        }
-    }
-
     private func sendUnserialized(_ message: LyricPlaySyncMessage) async throws -> LyricPlaySyncMessage {
-        if resolvedEndpoint == nil {
+        if browsers.isEmpty {
             startBrowsing()
+        }
+
+        var bonjourFailed = false
+        if let endpoint = resolvedEndpoint {
+            do {
+                return try await transmit(message, to: endpoint, timeout: Self.requestTimeout)
+            } catch {
+                invalidateResolvedEndpoint()
+                bonjourFailed = true
+            }
+        }
+
+        #if os(macOS)
+        if let loopback = loopbackEndpoint() {
+            do {
+                let response = try await transmit(message, to: loopback, timeout: Self.loopbackTimeout)
+                if resolvedEndpoint == nil {
+                    connectionState = .connected(LyricPlaySync.serviceName)
+                }
+                return response
+            } catch {
+                // Lvoq Show is not on this Mac. Fall through to Bonjour on the LAN.
+            }
+        }
+        #endif
+
+        if bonjourFailed {
+            restartBrowsersPreservingHeartbeat()
+        }
+        if resolvedEndpoint == nil {
             try await waitForEndpoint(timeout: Self.browseTimeout)
         }
-
         guard let endpoint = resolvedEndpoint else {
             throw LyricPlaySyncTransportError.noLvoqShowHost
         }
+        return try await transmit(message, to: endpoint, timeout: Self.requestTimeout)
+    }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            let parameters = NWParameters.tcp
-            parameters.includePeerToPeer = true
-            let connection = NWConnection(to: endpoint, using: parameters)
-            var receivedBuffer = Data()
-            var didResume = false
+    #if os(macOS)
+    private func loopbackEndpoint() -> NWEndpoint? {
+        guard let port = NWEndpoint.Port(rawValue: LyricPlaySync.loopbackPort) else { return nil }
+        return .hostPort(host: NWEndpoint.Host(LyricPlaySync.loopbackHost), port: port)
+    }
+    #endif
 
-            func resumeOnce(with result: Result<LyricPlaySyncMessage, Error>) {
-                guard !didResume else { return }
-                didResume = true
-                connection.cancel()
-                continuation.resume(with: result)
-            }
+    private func invalidateResolvedEndpoint() {
+        resolvedEndpoint = nil
+        resolvedBonjourType = nil
+        if case .connected = connectionState {
+            connectionState = .searching
+        }
+    }
 
-            connection.stateUpdateHandler = { state in
-                switch state {
-                case .ready:
-                    do {
-                        let payload = try LyricPlaySyncCodec.encode(message)
-                        connection.send(content: payload, completion: .contentProcessed { error in
-                            if let error {
-                                resumeOnce(with: .failure(error))
-                            }
-                        })
-                        receiveResponse()
-                    } catch {
-                        resumeOnce(with: .failure(error))
-                    }
-                case .failed(let error):
-                    resumeOnce(with: .failure(error))
-                default:
-                    break
+    /// Re-browse without cancelling the presence heartbeat. `restartDiscovery` stops that task.
+    private func restartBrowsersPreservingHeartbeat() {
+        browsers.forEach { $0.cancel() }
+        browsers.removeAll()
+        resolvedEndpoint = nil
+        resolvedBonjourType = nil
+        startBrowsing()
+    }
+
+    /// Socket exchange only. Discovery waits outside this timeout, and cancellation
+    /// resumes the continuation so a stuck connection cannot freeze the refresh button.
+    private func transmit(
+        _ message: LyricPlaySyncMessage,
+        to endpoint: NWEndpoint,
+        timeout: TimeInterval
+    ) async throws -> LyricPlaySyncMessage {
+        let gate = ResumeGate()
+        let connectionBox = ConnectionBox()
+
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let parameters = NWParameters.tcp
+                if case .hostPort = endpoint {
+                    parameters.includePeerToPeer = false
+                } else {
+                    parameters.includePeerToPeer = true
                 }
-            }
+                let connection = NWConnection(to: endpoint, using: parameters)
+                connectionBox.connection = connection
+                var receivedBuffer = Data()
 
-            func receiveResponse() {
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
-                    if let error {
-                        resumeOnce(with: .failure(error))
-                        return
+                func finish(_ result: Result<LyricPlaySyncMessage, Error>) {
+                    gate.resume(continuation, with: result) {
+                        connection.cancel()
                     }
+                }
 
-                    if let data {
-                        receivedBuffer.append(data)
-                    }
-
-                    if receivedBuffer.contains(0x0A) || isComplete {
+                connection.stateUpdateHandler = { state in
+                    switch state {
+                    case .ready:
                         do {
-                            let response = try LyricPlaySyncCodec.decode(receivedBuffer)
-                            resumeOnce(with: .success(response))
+                            let payload = try LyricPlaySyncCodec.encode(message)
+                            connection.send(content: payload, completion: .contentProcessed { error in
+                                if let error {
+                                    finish(.failure(error))
+                                }
+                            })
+                            receiveResponse()
                         } catch {
-                            resumeOnce(with: .failure(error))
+                            finish(.failure(error))
                         }
-                        return
+                    case .failed(let error):
+                        finish(.failure(error))
+                    case .cancelled:
+                        finish(.failure(LyricPlaySyncTransportError.timedOut))
+                    default:
+                        break
                     }
+                }
 
-                    receiveResponse()
+                func receiveResponse() {
+                    connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
+                        if let error {
+                            finish(.failure(error))
+                            return
+                        }
+
+                        if let data {
+                            receivedBuffer.append(data)
+                        }
+
+                        if receivedBuffer.contains(0x0A) || isComplete {
+                            do {
+                                let response = try LyricPlaySyncCodec.decode(receivedBuffer)
+                                finish(.success(response))
+                            } catch {
+                                finish(.failure(error))
+                            }
+                            return
+                        }
+
+                        receiveResponse()
+                    }
+                }
+
+                connection.start(queue: queue)
+                queue.asyncAfter(deadline: .now() + timeout) {
+                    finish(.failure(LyricPlaySyncTransportError.timedOut))
                 }
             }
-
-            connection.start(queue: queue)
+        } onCancel: {
+            connectionBox.connection?.cancel()
         }
     }
 
@@ -307,6 +384,31 @@ final class LyricPlaySyncClient {
             throw LyricPlaySyncTransportError.noLvoqShowHost
         }
     }
+}
+
+private final class ResumeGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var resumed = false
+
+    func resume(
+        _ continuation: CheckedContinuation<LyricPlaySyncMessage, Error>,
+        with result: Result<LyricPlaySyncMessage, Error>,
+        cancel: () -> Void
+    ) {
+        lock.lock()
+        let shouldResume = !resumed
+        if shouldResume {
+            resumed = true
+        }
+        lock.unlock()
+        guard shouldResume else { return }
+        cancel()
+        continuation.resume(with: result)
+    }
+}
+
+private final class ConnectionBox: @unchecked Sendable {
+    var connection: NWConnection?
 }
 
 enum LyricPlaySyncTransportError: LocalizedError {
