@@ -21,7 +21,7 @@ final class WorkspaceViewModel {
     var selectedSectionID: UUID?
     var selectionRange: ClosedRange<TimeInterval>?
     var isSelectionLoopEnabled = false
-    var timelineTool: TimelineEditTool = .hand
+    var timelineTool: TimelineEditTool = .arrow
     var isPlaying = false
     var errorMessage: String?
     var showImportPanel = false

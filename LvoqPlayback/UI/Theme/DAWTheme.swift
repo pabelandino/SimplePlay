@@ -53,7 +53,7 @@ enum DAWTheme {
     static let propertiesDefaultWidth: CGFloat = 260
     static let sidebarHandleWidth: CGFloat = 6
     static let compactTrackHeaderWidth: CGFloat = 158
-    static let compactTrackRowHeight: CGFloat = 56
+    static let compactTrackRowHeight: CGFloat = 44
     static let compactToolbarHeight: CGFloat = 44
     static let compactTransportHeight: CGFloat = 96
     static let phoneTransportDockHeight: CGFloat = 82
@@ -61,7 +61,7 @@ enum DAWTheme {
     static let phoneTrackHeaderWidth: CGFloat = 78
     static let phoneSingleLaneRowHeight: CGFloat = 48
     static let phoneTrackRowHeight: CGFloat = 84
-    static let singleLaneRowHeight: CGFloat = 56
+    static let singleLaneRowHeight: CGFloat = 44
     static let phoneTrackControlSize: CGFloat = 32
     static let phoneTimelineRulerHeight: CGFloat = 24
     static let phoneMarkerLaneHeight: CGFloat = 58
@@ -73,7 +73,7 @@ enum DAWTheme {
     static let macTitleBarTopInset: CGFloat = 28
     static let macTrafficLightLeadingInset: CGFloat = 72
 #endif
-    static let trackRowHeight: CGFloat = 72
+    static let trackRowHeight: CGFloat = 52
     static let minTrackRowZoom: Double = 0.6
     static let maxTrackRowZoom: Double = 3.5
     static let defaultTrackRowZoom: Double = 1.0

@@ -45,15 +45,17 @@ struct TimelineScaleControls: View {
     }
 
     private var scalePanel: some View {
-        HStack(alignment: .top, spacing: isCompact ? 8 : 10) {
+        HStack(alignment: .center, spacing: 8) {
             zoomSection
 
             panelDivider
 
             trackHeightSection
         }
-        .padding(.horizontal, isCompact ? 8 : 10)
-        .padding(.vertical, isCompact ? 6 : 8)
+        .fixedSize(horizontal: true, vertical: true)
+        .controlSize(.mini)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .background(DAWTheme.background.opacity(0.55))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
@@ -65,16 +67,14 @@ struct TimelineScaleControls: View {
     private var panelDivider: some View {
         Rectangle()
             .fill(DAWTheme.border)
-            .frame(width: 1, height: 34)
+            .frame(width: 1, height: 18)
     }
 
     private var zoomSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(L10n.Timeline.zoom)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(DAWTheme.textSecondary)
+        VStack(alignment: .leading, spacing: 2) {
+            sectionLabel(L10n.Timeline.zoom)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 scaleIconButton(systemName: "minus.magnifyingglass") {
                     viewModel.zoomOutOneStep()
                 }
@@ -86,7 +86,7 @@ struct TimelineScaleControls: View {
                     ),
                     in: 0...1
                 )
-                .frame(width: isCompact ? 72 : 96)
+                .frame(width: isCompact ? 48 : 64)
 
                 scaleIconButton(systemName: "plus.magnifyingglass") {
                     viewModel.zoomInOneStep()
@@ -96,7 +96,7 @@ struct TimelineScaleControls: View {
                     Button(L10n.Common.fit) {
                         viewModel.zoomToFitTimeline()
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(DAWTheme.textSecondary)
                     .buttonStyle(.plain)
                 }
@@ -105,12 +105,10 @@ struct TimelineScaleControls: View {
     }
 
     private var trackHeightSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(L10n.Timeline.tracks)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(DAWTheme.textSecondary)
+        VStack(alignment: .leading, spacing: 2) {
+            sectionLabel(L10n.Timeline.tracks)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 scaleIconButton(systemName: "arrow.down.to.line.compact") {
                     nudgeTrackRowZoom(by: 0.88)
                 }
@@ -122,7 +120,7 @@ struct TimelineScaleControls: View {
                     ),
                     in: DAWTheme.minTrackRowZoom...DAWTheme.maxTrackRowZoom
                 )
-                .frame(width: isCompact ? 56 : 72)
+                .frame(width: isCompact ? 40 : 52)
 
                 scaleIconButton(systemName: "arrow.up.to.line.compact") {
                     nudgeTrackRowZoom(by: 1.12)
@@ -131,10 +129,17 @@ struct TimelineScaleControls: View {
                 Text("\(Int((viewModel.trackRowZoom * 100).rounded()))%")
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .foregroundStyle(DAWTheme.textSecondary)
-                    .frame(minWidth: 32, alignment: .trailing)
+                    .frame(minWidth: 28, alignment: .trailing)
                     .accessibilityLabel(L10n.Timeline.trackHeight(Int((viewModel.trackRowZoom * 100).rounded())))
             }
         }
+    }
+
+    private func sectionLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(DAWTheme.textSecondary)
+            .lineLimit(1)
     }
 
     private func nudgeTrackRowZoom(by factor: Double) {
@@ -144,11 +149,11 @@ struct TimelineScaleControls: View {
     private func scaleIconButton(systemName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(isCompact ? .caption.weight(.semibold) : .body.weight(.semibold))
+                .font(.system(size: usesPhoneDock ? 13 : 10, weight: .semibold))
                 .foregroundStyle(DAWTheme.textPrimary)
-                .frame(width: isCompact ? 26 : 28, height: isCompact ? 26 : 28)
+                .frame(width: usesPhoneDock ? 26 : 18, height: usesPhoneDock ? 26 : 18)
                 .background(DAWTheme.surfaceElevated.opacity(0.85))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: 4))
         }
         .buttonStyle(.plain)
     }

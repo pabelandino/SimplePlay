@@ -354,7 +354,7 @@ private struct iPhoneSectionsLabelHeaderCell: View {
     let height: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Image(systemName: "flag.fill")
                     .font(.system(size: 10, weight: .semibold))
@@ -366,13 +366,13 @@ private struct iPhoneSectionsLabelHeaderCell: View {
             }
 
             Text(L10n.Section.phoneHint)
-                .font(.system(size: 9, weight: .medium))
+                .font(.system(size: 7, weight: .medium))
                 .foregroundStyle(DAWTheme.textSecondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(4)
+                .minimumScaleFactor(0.8)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 3)
         .frame(width: width, height: height, alignment: .topLeading)
         .background(DAWTheme.surface.opacity(0.95))
         .overlay(alignment: .trailing) {

@@ -21,7 +21,7 @@ struct SingleLaneTrackHeaderCell: View {
     let onToggle: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: isPhone ? 2 : 8) {
             HStack(spacing: 6) {
                 Image(systemName: "square.stack.3d.up.fill")
                     .font(.system(size: isPhone ? 12 : 14, weight: .semibold))
@@ -41,16 +41,17 @@ struct SingleLaneTrackHeaderCell: View {
             }
 
             Button(action: onToggle) {
-                HStack(spacing: 4) {
+                HStack(spacing: isPhone ? 2 : 4) {
                     Image(systemName: showsAllTracks
                         ? "rectangle.compress.vertical"
                         : "rectangle.expand.vertical")
+                        .font(.system(size: isPhone ? 8 : 11, weight: .semibold))
                     Text(showsAllTracks ? L10n.Timeline.stack : L10n.Timeline.expand)
-                        .font(.system(size: isPhone ? 10 : 11, weight: .semibold))
+                        .font(.system(size: isPhone ? 8 : 11, weight: .semibold))
                 }
                 .foregroundStyle(showsAllTracks ? DAWTheme.accent : DAWTheme.textSecondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: isPhone ? DAWTheme.phoneTrackControlSize : 30)
+                .frame(height: isPhone ? 18 : 30)
                 .background(
                     (showsAllTracks ? DAWTheme.accent.opacity(0.12) : DAWTheme.background.opacity(0.55))
                 )
@@ -59,8 +60,8 @@ struct SingleLaneTrackHeaderCell: View {
             .buttonStyle(.plain)
             .accessibilityLabel(showsAllTracks ? L10n.Timeline.stackStems : L10n.Timeline.expandLanes)
         }
-        .padding(.horizontal, isPhone ? 8 : 12)
-        .padding(.vertical, isPhone ? 8 : 10)
+        .padding(.horizontal, isPhone ? 4 : 12)
+        .padding(.vertical, isPhone ? 2 : 10)
         .frame(width: width, height: rowHeight, alignment: .topLeading)
         .background(DAWTheme.surface.opacity(0.95))
         .overlay(alignment: .trailing) {
@@ -138,16 +139,17 @@ struct SingleLaneMarkerHeaderCell: View {
             }
 
             Button(action: onToggle) {
-                HStack(spacing: 4) {
+                HStack(spacing: isPhone ? 2 : 4) {
                     Image(systemName: showsAllTracks
                         ? "rectangle.compress.vertical"
                         : "rectangle.expand.vertical")
+                        .font(.system(size: isPhone ? 8 : 11, weight: .semibold))
                     Text(showsAllTracks ? L10n.Timeline.stack : L10n.Timeline.expand)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: isPhone ? 8 : 11, weight: .semibold))
                 }
                 .foregroundStyle(DAWTheme.textSecondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: isPhone ? DAWTheme.phoneTrackControlSize : 28)
+                .frame(height: isPhone ? 18 : 28)
                 .background(DAWTheme.background.opacity(0.55))
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
