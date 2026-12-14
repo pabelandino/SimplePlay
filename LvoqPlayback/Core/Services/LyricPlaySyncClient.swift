@@ -17,13 +17,17 @@ final class LyricPlaySyncClient {
 
     private(set) var connectionState: ConnectionState = .idle
 
+    var hasResolvedEndpoint: Bool { resolvedEndpoint != nil }
+
     private var browsers: [NWBrowser] = []
     private var resolvedEndpoint: NWEndpoint?
     private var resolvedBonjourType: String?
     private var heartbeatTask: Task<Void, Never>?
     private let queue = DispatchQueue(label: "com.lvoqplayback.lyric-sync", qos: .userInitiated)
+    private var syncSendBarrier: Task<Void, Never>?
 
     private static let browseTimeout: TimeInterval = 12
+    private static let requestTimeout: TimeInterval = 5
 
     func startBrowsing() {
         guard browsers.isEmpty else { return }
@@ -33,6 +37,30 @@ final class LyricPlaySyncClient {
 
         for type in LyricPlaySync.browseTypes {
             startBrowser(for: type)
+        }
+    }
+
+    /// Re-run Bonjour discovery after relaunch, network changes, or a stale endpoint.
+    func restartDiscovery() {
+        stopBrowsing()
+        startBrowsing()
+    }
+
+    /// Waits until a Show host is browsed, or returns false on timeout.
+    @discardableResult
+    func ensureConnected(timeout: TimeInterval = 8) async -> Bool {
+        if resolvedEndpoint != nil {
+            return true
+        }
+        if browsers.isEmpty {
+            startBrowsing()
+        }
+        do {
+            try await waitForEndpoint(timeout: timeout)
+            return true
+        } catch {
+            connectionState = .failed(error.localizedDescription)
+            return false
         }
     }
 
@@ -105,6 +133,29 @@ final class LyricPlaySyncClient {
         )
     }
 
+    func requestMediaCatalog() async throws -> ShowMediaCatalog {
+        let response = try await send(LyricPlaySyncMessage(kind: .mediaCatalogRequest))
+        guard response.kind == .mediaCatalogResponse, let catalog = response.mediaCatalog else {
+            if response.kind == .error, let message = response.errorMessage {
+                throw LyricPlaySyncTransportError.serverError(message)
+            }
+            throw LyricPlaySyncTransportError.unexpectedResponse
+        }
+        return catalog
+    }
+
+    func showMedia(_ command: ShowMediaCommand) async throws {
+        let response = try await send(
+            LyricPlaySyncMessage(kind: .showMedia, showMedia: command)
+        )
+        guard response.kind == .linkSectionAck else {
+            if response.kind == .error, let message = response.errorMessage {
+                throw LyricPlaySyncTransportError.serverError(message)
+            }
+            throw LyricPlaySyncTransportError.unexpectedResponse
+        }
+    }
+
     func linkSection(_ command: LinkSectionCommand) async throws {
         let response = try await send(
             LyricPlaySyncMessage(kind: .linkSection, linkSection: command)
@@ -145,6 +196,35 @@ final class LyricPlaySyncClient {
     }
 
     private func send(_ message: LyricPlaySyncMessage) async throws -> LyricPlaySyncMessage {
+        let waitForPrior = syncSendBarrier
+        let sendTask = Task<LyricPlaySyncMessage, Error> {
+            if let waitForPrior {
+                await waitForPrior.value
+            }
+            return try await self.sendWithTimeout(message)
+        }
+        syncSendBarrier = Task { _ = await sendTask.result }
+
+        return try await sendTask.value
+    }
+
+    private func sendWithTimeout(_ message: LyricPlaySyncMessage) async throws -> LyricPlaySyncMessage {
+        try await withThrowingTaskGroup(of: LyricPlaySyncMessage.self) { group in
+            group.addTask { try await self.sendUnserialized(message) }
+            group.addTask {
+                try await Task.sleep(for: .seconds(Self.requestTimeout))
+                throw LyricPlaySyncTransportError.timedOut
+            }
+
+            guard let response = try await group.next() else {
+                throw LyricPlaySyncTransportError.timedOut
+            }
+            group.cancelAll()
+            return response
+        }
+    }
+
+    private func sendUnserialized(_ message: LyricPlaySyncMessage) async throws -> LyricPlaySyncMessage {
         if resolvedEndpoint == nil {
             startBrowsing()
             try await waitForEndpoint(timeout: Self.browseTimeout)
@@ -233,6 +313,7 @@ enum LyricPlaySyncTransportError: LocalizedError {
     case emptyResponse
     case noLvoqShowHost
     case unexpectedResponse
+    case timedOut
     case serverError(String)
 
     var errorDescription: String? {
@@ -243,6 +324,8 @@ enum LyricPlaySyncTransportError: LocalizedError {
             return L10n.Errors.noHost
         case .unexpectedResponse:
             return L10n.Errors.unexpectedResponse
+        case .timedOut:
+            return L10n.Errors.syncTimedOut
         case .serverError(let message):
             return message
         }

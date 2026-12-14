@@ -7,7 +7,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LvoqPlaybackProjectFileDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.simplePlayProject] }
+    static var readableContentTypes: [UTType] { [.lvoqPlayProject, .simplePlayProject] }
+    static var writableContentTypes: [UTType] { [.lvoqPlayProject] }
 
     var data: Data
 

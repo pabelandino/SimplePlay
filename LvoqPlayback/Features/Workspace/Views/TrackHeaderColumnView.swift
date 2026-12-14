@@ -200,6 +200,7 @@ struct TrackHeaderRowView: View {
                     set: { viewModel.setPan(trackID: track.id, pan: $0) }
                 )
             )
+            .frame(width: 72)
         }
     }
 

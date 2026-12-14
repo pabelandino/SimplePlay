@@ -8,44 +8,24 @@ import SwiftUI
 import UIKit
 
 /// UIKit menu buttons avoid SwiftUI `Menu` `_UIReparentingView` warnings on iPad.
-struct ImportToolbarMenuButton: View {
+struct OpenToolbarMenuButton: View {
     @Bindable var viewModel: WorkspaceViewModel
     var showsLabel = false
 
     var body: some View {
         UIKitToolbarMenuButtonRepresentable(
-            title: showsLabel ? L10n.Common.importLabel : nil,
-            systemImage: "waveform.badge.plus",
-            accessibilityLabel: L10n.Import.audio,
+            title: showsLabel ? L10n.Common.open : nil,
+            systemImage: "folder",
+            accessibilityLabel: L10n.File.openProject,
             menuActions: [
+                (L10n.File.openProject, "doc", {
+                    viewModel.openProject()
+                }),
                 (L10n.Import.audioFiles, "doc.badge.plus", {
                     viewModel.presentImportPanel(for: .audioFiles, afterMenuDismiss: true)
                 }),
                 (L10n.Import.folder, "folder.badge.plus", {
                     viewModel.presentImportPanel(for: .folder, afterMenuDismiss: true)
-                }),
-            ]
-        )
-        .frame(width: showsLabel ? nil : 36, height: 36)
-        .fixedSize(horizontal: showsLabel, vertical: false)
-    }
-}
-
-struct ProjectSessionToolbarMenuButton: View {
-    @Bindable var viewModel: WorkspaceViewModel
-    var showsLabel = false
-
-    var body: some View {
-        UIKitToolbarMenuButtonRepresentable(
-            title: showsLabel ? L10n.Common.new : nil,
-            systemImage: "doc.badge.plus",
-            accessibilityLabel: L10n.File.projectSession,
-            menuActions: [
-                (L10n.File.newProject, "doc", {
-                    viewModel.requestNewProject()
-                }),
-                (L10n.File.resetSession, "arrow.counterclockwise", {
-                    viewModel.requestResetSession()
                 }),
             ]
         )

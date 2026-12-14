@@ -46,6 +46,11 @@ final class MIDIInputService: @unchecked Sendable {
     private var inputPort = MIDIPortRef()
     private let connectionLock = NSLock()
     private var sourceConnectionRefs: [Int32: UnsafeMutablePointer<Int32>] = [:]
+    private let processingQueue = DispatchQueue(label: "com.lvoqplayback.midi.process", qos: .userInteractive)
+
+    private struct CopiedMIDIPacket: Sendable {
+        let bytes: [UInt8]
+    }
 
     private init() {}
 
@@ -125,7 +130,10 @@ final class MIDIInputService: @unchecked Sendable {
         let readBlock: MIDIReadBlock = { packetList, srcConnRefCon in
             let service = Unmanaged<MIDIInputService>.fromOpaque(ref).takeUnretainedValue()
             let sourceUniqueID = srcConnRefCon?.assumingMemoryBound(to: Int32.self).pointee
-            service.handlePacketList(packetList, sourceUniqueID: sourceUniqueID)
+            let packets = service.copyPackets(from: packetList)
+            service.processingQueue.async {
+                service.processCopiedPackets(packets, sourceUniqueID: sourceUniqueID)
+            }
         }
 
         guard MIDIInputPortCreateWithBlock(
@@ -214,16 +222,35 @@ final class MIDIInputService: @unchecked Sendable {
         }
     }
 
-    private func handlePacketList(_ list: UnsafePointer<MIDIPacketList>, sourceUniqueID: Int32?) {
-        guard shouldAccept(from: sourceUniqueID) else { return }
+    private func copyPackets(from list: UnsafePointer<MIDIPacketList>) -> [CopiedMIDIPacket] {
+        let rawCount = Int(list.pointee.numPackets)
+        guard rawCount > 0 else { return [] }
 
+        var copied: [CopiedMIDIPacket] = []
         var packet = list.pointee.packet
+        let limit = min(max(rawCount, 1), 64)
 
-        for index in 0..<Int(list.pointee.numPackets) {
-            parseMIDIPacket(packet, sourceUniqueID: sourceUniqueID)
-            if index + 1 < Int(list.pointee.numPackets) {
-                packet = MIDIPacketNext(&packet).pointee
+        for index in 0..<limit {
+            let bytes = packetBytes(packet)
+            if !bytes.isEmpty {
+                copied.append(CopiedMIDIPacket(bytes: bytes))
             }
+
+            guard index + 1 < limit else { break }
+
+            var cursor = packet
+            let safeLength = min(max(0, Int(cursor.length)), 256)
+            cursor.length = UInt16(safeLength)
+            packet = MIDIPacketNext(&cursor).pointee
+        }
+
+        return copied
+    }
+
+    private func processCopiedPackets(_ packets: [CopiedMIDIPacket], sourceUniqueID: Int32?) {
+        guard shouldAccept(from: sourceUniqueID) else { return }
+        for packet in packets {
+            parseMIDIBytes(packet.bytes, sourceUniqueID: sourceUniqueID)
         }
     }
 
@@ -234,11 +261,9 @@ final class MIDIInputService: @unchecked Sendable {
         return sourceUniqueID == preferredSourceUniqueID
     }
 
-    private func parseMIDIPacket(_ packet: MIDIPacket, sourceUniqueID: Int32?) {
-        let length = Int(packet.length)
-        guard length > 0 else { return }
+    private func parseMIDIBytes(_ bytes: [UInt8], sourceUniqueID: Int32?) {
+        guard !bytes.isEmpty else { return }
 
-        let bytes = packetBytes(packet)
         var runningStatus: UInt8 = 0
         var offset = 0
 
@@ -305,9 +330,12 @@ final class MIDIInputService: @unchecked Sendable {
     }
 
     private func packetBytes(_ packet: MIDIPacket) -> [UInt8] {
-        withUnsafePointer(to: packet.data) { pointer in
-            pointer.withMemoryRebound(to: UInt8.self, capacity: Int(packet.length)) {
-                Array(UnsafeBufferPointer(start: $0, count: Int(packet.length)))
+        let length = min(max(0, Int(packet.length)), 256)
+        guard length > 0 else { return [] }
+
+        return withUnsafePointer(to: packet.data) { pointer in
+            pointer.withMemoryRebound(to: UInt8.self, capacity: length) {
+                Array(UnsafeBufferPointer(start: $0, count: length))
             }
         }
     }

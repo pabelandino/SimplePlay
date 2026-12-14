@@ -66,6 +66,47 @@ enum AudioDeviceService {
         return "Out \(left)-\(right)"
     }
 
+    /// Zero-based device channel indices used for HAL output channel maps (macOS).
+    static func deviceChannelIndices(forPairIndex pairIndex: Int) -> (left: Int, right: Int) {
+        let clamped = max(0, pairIndex)
+        return (clamped * 2, clamped * 2 + 1)
+    }
+
+#if os(macOS)
+    /// HAL stereo → device routing for `kAudioOutputUnitProperty_ChannelMap` (output scope).
+    /// One element per **device** output channel; values are **unit** channel indices (0/1) or -1.
+    static func halStereoOutputChannelMap(deviceChannelCount: Int, pairIndex: Int) -> [Int32] {
+        let count = max(2, deviceChannelCount)
+        var map = [Int32](repeating: -1, count: count)
+
+        if count <= 2 {
+            map[0] = 0
+            map[1] = 1
+            return map
+        }
+
+        let indices = deviceChannelIndices(forPairIndex: max(0, pairIndex))
+        guard indices.right < count else {
+            map[0] = 0
+            map[1] = 1
+            return map
+        }
+
+        map[indices.left] = 0
+        map[indices.right] = 1
+        return map
+    }
+
+    static func outputChannelCount(for deviceID: AudioDeviceID) -> Int {
+        halOutputChannelCount(deviceID)
+    }
+
+    static func isValidChannelPair(_ pairIndex: Int, for device: AudioOutputDevice) -> Bool {
+        let indices = deviceChannelIndices(forPairIndex: pairIndex)
+        return indices.right < device.outputChannelCount
+    }
+#endif
+
     static func stableDeviceID(forPortUID portUID: String) -> UInt32 {
         var hash: UInt32 = 2_166_136_261
         for byte in portUID.utf8 {
@@ -112,7 +153,7 @@ enum AudioDeviceService {
 
         for deviceID in deviceIDs where deviceHasOutput(deviceID) {
             let name = deviceName(deviceID) ?? "Unknown Device"
-            let channels = outputChannelCount(deviceID)
+            let channels = halOutputChannelCount(deviceID)
             devices.append(
                 AudioOutputDevice(
                     id: deviceID,
@@ -126,10 +167,10 @@ enum AudioDeviceService {
     }
 
     private static func deviceHasOutput(_ deviceID: AudioDeviceID) -> Bool {
-        outputChannelCount(deviceID) > 0
+        halOutputChannelCount(deviceID) > 0
     }
 
-    private static func outputChannelCount(_ deviceID: AudioDeviceID) -> Int {
+    private static func halOutputChannelCount(_ deviceID: AudioDeviceID) -> Int {
         var propertyAddress = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyStreamConfiguration,
             mScope: kAudioDevicePropertyScopeOutput,

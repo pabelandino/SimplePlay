@@ -1,122 +1,128 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "CFBundleDisplayName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "App name on Home Screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback"
           }
         },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback"
-          }
-        }
-      },
-      "comment": "App name on Home Screen."
-    },
-    "CFBundleName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback"
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback"
           }
         }
       }
     },
-    "NSLocalNetworkUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback uses the local network to control lyric slides in Lvoq Show during live performance."
+    "CFBundleName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback usa la red local para controlar las diapositivas de letra en Lvoq Show durante la actuación en vivo."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback"
           }
         },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Lvoq Playback usa a rede local para controlar os slides de letra no Lvoq Show durante a apresentação ao vivo."
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback"
           }
         }
       }
     },
-    "CFBundleTypeName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback Project"
+    "CFBundleTypeName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback Project"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proyecto de Lvoq Playback"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto de Lvoq Playback"
           }
         },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projeto do Lvoq Playback"
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto do Lvoq Playback"
           }
         }
       }
     },
-    "UTTypeDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lvoq Playback Project"
+    "Lvoq Playback Project" : {
+
+    },
+    "Lvoq Playback Project (Legacy)" : {
+
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback uses the local network to control lyric slides in Lvoq Show during live performance."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proyecto de Lvoq Playback"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback usa la red local para controlar las diapositivas de letra en Lvoq Show durante la actuación en vivo."
           }
         },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projeto do Lvoq Playback"
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Lvoq Playback usa a rede local para controlar os slides de letra no Lvoq Show durante a apresentação ao vivo."
+          }
+        }
+      }
+    },
+    "UTTypeDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lvoq Playback Project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto de Lvoq Playback"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto do Lvoq Playback"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

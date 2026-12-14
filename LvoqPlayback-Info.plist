@@ -13,6 +13,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
+				<string>com.lvoqplayback.project</string>
 				<string>com.pabel.simpleplay.project</string>
 			</array>
 		</dict>
@@ -37,6 +38,23 @@
 			</array>
 			<key>UTTypeDescription</key>
 			<string>Lvoq Playback Project</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.lvoqplayback.project</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>lvoqplay</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Lvoq Playback Project (Legacy)</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.pabel.simpleplay.project</string>
 			<key>UTTypeTagSpecification</key>

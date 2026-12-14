@@ -54,6 +54,26 @@ struct PropertiesSidebarView: View {
         )
     }
 
+    @ViewBuilder
+    private func showMediaLinkSection(for section: ArrangementSection) -> some View {
+        SettingsValueRow(
+            title: L10n.Media.title,
+            value: section.hasShowMediaLink
+                ? viewModel.showMediaLabel(for: section, catalog: viewModel.showMediaCatalog)
+                : L10n.Media.notAssigned,
+            monospaced: false
+        )
+
+        Button(section.hasShowMediaLink ? L10n.Media.change : L10n.Media.assign) {
+            viewModel.presentMediaLinkSheet(for: section.id)
+        }
+        .buttonStyle(DAWSecondaryButtonStyle())
+
+        SettingsFootnote(
+            text: L10n.Media.cardsFootnote
+        )
+    }
+
     private var audioSettings: some View {
         SidebarPanel(title: L10n.Audio.output, icon: "speaker.wave.2.fill") {
             SettingsMenuRow(
@@ -93,6 +113,7 @@ struct PropertiesSidebarView: View {
 
             Button(L10n.Audio.refreshDevices) {
                 viewModel.refreshAudioDevices()
+                viewModel.applyAudioSettings()
             }
             .buttonStyle(DAWSecondaryButtonStyle())
             .frame(maxWidth: .infinity)
@@ -279,6 +300,7 @@ struct PropertiesSidebarView: View {
                 .buttonStyle(DAWSecondaryButtonStyle())
 
                 lyricSlideLinkSection(for: section)
+                showMediaLinkSection(for: section)
 
                 SettingsFootnote(
                     text: L10n.Section.playFootnote

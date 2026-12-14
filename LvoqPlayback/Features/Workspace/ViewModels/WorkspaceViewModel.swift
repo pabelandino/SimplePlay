@@ -591,9 +591,14 @@ final class WorkspaceViewModel {
 
     var isSectionLyricLinkSheetPresented = false
     var sectionIDForLyricLink: UUID?
+    var isSectionMediaLinkSheetPresented = false
+    var sectionIDForMediaLink: UUID?
     var lyricCatalog: LyricSlideCatalog?
     var isLoadingLyricCatalog = false
     var lyricSyncErrorMessage: String?
+    var showMediaCatalog: ShowMediaCatalog?
+    var isLoadingShowMediaCatalog = false
+    var showMediaSyncErrorMessage: String?
 
     private let importService = AudioImportService()
     private let organizationService = TrackOrganizationService()
@@ -611,6 +616,10 @@ final class WorkspaceViewModel {
     private var transportDisplayClock = TransportDisplayClock()
     private var playheadDisplayTimer: Timer?
     private var lastLyricSyncedSectionID: UUID?
+    private var showTriggerCoalesceTask: Task<Void, Never>?
+    private var showTriggerCoalesceSectionID: UUID?
+    private var lastMIDISectionTriggerAt: Date?
+    private let midiSectionTriggerCooldown: TimeInterval = 0.06
     private var lastAudioRestartWallTime: TimeInterval = 0
     private var lastAudioRestartTimelineTime: TimeInterval = -1
     private var editHistory = ProjectEditHistory()
@@ -670,9 +679,19 @@ final class WorkspaceViewModel {
         isSectionLyricLinkSheetPresented = true
     }
 
+    func presentMediaLinkSheet(for sectionID: UUID) {
+        sectionIDForMediaLink = sectionID
+        isSectionMediaLinkSheetPresented = true
+    }
+
     var sectionForLyricLink: ArrangementSection? {
         guard let sectionIDForLyricLink else { return nil }
         return project.sections.first(where: { $0.id == sectionIDForLyricLink })
+    }
+
+    var sectionForMediaLink: ArrangementSection? {
+        guard let sectionIDForMediaLink else { return nil }
+        return project.sections.first(where: { $0.id == sectionIDForMediaLink })
     }
 
     func refreshLyricCatalog() async {
@@ -684,7 +703,49 @@ final class WorkspaceViewModel {
             lyricCatalog = try await lyricSync.requestCatalog()
         } catch {
             lyricCatalog = nil
-            lyricSyncErrorMessage = error.localizedDescription
+            lyricSyncErrorMessage = localizedLyricCatalogError(error)
+        }
+    }
+
+    private func localizedLyricCatalogError(_ error: Error) -> String {
+        if let transport = error as? LyricPlaySyncTransportError {
+            switch transport {
+            case .noLvoqShowHost:
+                return L10n.Lyric.notOnNetwork
+            case .serverError(let message):
+                return localizedLegacyShowSyncMessage(message)
+            case .timedOut:
+                return L10n.Errors.syncTimedOut
+            case .emptyResponse:
+                return L10n.Errors.emptyResponse
+            case .unexpectedResponse:
+                return L10n.Errors.unexpectedResponse
+            }
+        }
+        return localizedLegacyShowSyncMessage(error.localizedDescription)
+    }
+
+    private func localizedLegacyShowSyncMessage(_ message: String) -> String {
+        let lower = message.lowercased()
+        if lower.contains("lyriora")
+            || lower.contains("open a lyric")
+            || lower.contains("open lyric") {
+            return L10n.Lyric.openInShowHint
+        }
+        return message
+    }
+
+    func refreshShowMediaCatalog() async {
+        isLoadingShowMediaCatalog = true
+        showMediaSyncErrorMessage = nil
+        defer { isLoadingShowMediaCatalog = false }
+
+        do {
+            showMediaCatalog = try await lyricSync.requestMediaCatalog()
+            reconcileStaleShowMediaLinks(reportNotice: false)
+        } catch {
+            showMediaCatalog = nil
+            showMediaSyncErrorMessage = error.localizedDescription
         }
     }
 
@@ -740,6 +801,27 @@ final class WorkspaceViewModel {
         lyricCatalog = lyricCatalog?.clearingSectionLinks(sectionID)
     }
 
+    func assignShowMedia(
+        sectionID: UUID,
+        item: ShowMediaCatalogItem
+    ) {
+        guard let index = project.sections.firstIndex(where: { $0.id == sectionID }) else { return }
+
+        recordEditSnapshot()
+        project.sections[index].showMediaAssetID = item.assetID
+        project.sections[index].showMediaKind = item.kind
+        project.sections[index].showMediaDisplayName = item.displayName
+    }
+
+    func clearShowMediaLink(for sectionID: UUID) {
+        guard let index = project.sections.firstIndex(where: { $0.id == sectionID }) else { return }
+
+        recordEditSnapshot()
+        project.sections[index].showMediaAssetID = nil
+        project.sections[index].showMediaKind = nil
+        project.sections[index].showMediaDisplayName = nil
+    }
+
     func lyricSlideLabel(for section: ArrangementSection, catalog: LyricSlideCatalog?) -> String {
         guard section.hasLyricSlideLink else { return L10n.Lyric.noSlide }
         if let catalog,
@@ -770,7 +852,54 @@ final class WorkspaceViewModel {
 
     var isLvoqShowReachable: Bool {
         if case .connected = lyricSync.connectionState { return true }
-        return lyricCatalog != nil
+        return lyricSync.hasResolvedEndpoint
+    }
+
+    func showMediaIsMissingFromCatalog(_ section: ArrangementSection) -> Bool {
+        guard section.hasShowMediaLink,
+              let catalog = showMediaCatalog,
+              let assetID = section.showMediaAssetID else {
+            return false
+        }
+        return !catalog.items.contains(where: { $0.assetID == assetID })
+    }
+
+    func showMediaLabel(for section: ArrangementSection, catalog: ShowMediaCatalog?) -> String {
+        guard section.hasShowMediaLink else { return L10n.Media.notAssigned }
+        if let catalog,
+           let item = catalog.items.first(where: { $0.assetID == section.showMediaAssetID }) {
+            return showMediaKindPrefix(item.kind) + item.displayName
+        }
+        if showMediaIsMissingFromCatalog(section) {
+            let name = section.showMediaDisplayName ?? L10n.Media.linkedItem
+            return L10n.Media.missingLabel(name)
+        }
+        if let cached = section.showMediaDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !cached.isEmpty,
+           let kind = section.showMediaKind {
+            return showMediaKindPrefix(kind) + cached
+        }
+        return L10n.Media.linkedItem
+    }
+
+    private func showMediaKindPrefix(_ kind: LyricPlaySyncMediaKind) -> String {
+        switch kind {
+        case .image:
+            return L10n.Media.imagePrefix
+        case .video:
+            return L10n.Media.videoPrefix
+        }
+    }
+
+    func showMediaAssignmentState(
+        item: ShowMediaCatalogItem,
+        for sectionID: UUID
+    ) -> ShowMediaAssignmentState {
+        ShowMediaAssignment.state(
+            assetID: item.assetID,
+            currentSectionID: sectionID,
+            sections: project.sections
+        )
     }
 
     private func resyncLyricLinksWithLvoqShow() async {
@@ -789,18 +918,93 @@ final class WorkspaceViewModel {
         }
     }
 
-    private func sendLyricSlideTrigger(for section: ArrangementSection) {
-        guard section.hasLyricSlideLink else { return }
+    private func sendSectionShowTriggers(for section: ArrangementSection) {
+        showTriggerCoalesceSectionID = section.id
+        showTriggerCoalesceTask?.cancel()
+        showTriggerCoalesceTask = Task {
+            try? await Task.sleep(for: .milliseconds(60))
+            guard !Task.isCancelled,
+                  let sectionID = showTriggerCoalesceSectionID,
+                  let liveSection = project.sections.first(where: { $0.id == sectionID }) else {
+                return
+            }
+            showTriggerCoalesceSectionID = nil
+            await performSectionShowTriggers(for: liveSection)
+        }
+    }
 
-        let command = ShowSlideCommand(
-            lyricID: section.lyricDocumentID!,
-            slideID: section.lyricSlideID!,
-            sectionID: section.id,
-            projectID: project.id
+    private func performSectionShowTriggers(for liveSection: ArrangementSection) async {
+        if liveSection.hasLyricSlideLink {
+            let command = ShowSlideCommand(
+                lyricID: liveSection.lyricDocumentID!,
+                slideID: liveSection.lyricSlideID!,
+                sectionID: liveSection.id,
+                projectID: project.id
+            )
+            try? await lyricSync.showSlide(command)
+        }
+
+        guard !Task.isCancelled else { return }
+
+        guard liveSection.hasShowMediaLink,
+              let kind = liveSection.showMediaKind,
+              let assetID = liveSection.showMediaAssetID else {
+            return
+        }
+
+        if showMediaIsMissingFromCatalog(liveSection) {
+            await handleShowMediaUnavailable(
+                sectionID: liveSection.id,
+                sectionName: liveSection.name,
+                reason: L10n.Media.missingInShow,
+                clearAssignment: true
+            )
+            return
+        }
+
+        let hideLyrics = !liveSection.hasLyricSlideLink
+        let command = ShowMediaCommand(
+            assetID: assetID,
+            kind: kind,
+            sectionID: liveSection.id,
+            projectID: project.id,
+            hideLyrics: hideLyrics
         )
 
-        Task {
-            try? await lyricSync.showSlide(command)
+        do {
+            try await lyricSync.showMedia(command)
+        } catch {
+            let message = error.localizedDescription
+            let removed = message.localizedCaseInsensitiveContains("no longer available")
+            await handleShowMediaUnavailable(
+                sectionID: liveSection.id,
+                sectionName: liveSection.name,
+                reason: message,
+                clearAssignment: removed
+            )
+        }
+    }
+
+    private func reconcileStaleShowMediaLinks(reportNotice: Bool) {
+        guard reportNotice, showMediaCatalog != nil else { return }
+        let staleNames = project.sections
+            .filter { showMediaIsMissingFromCatalog($0) }
+            .map(\.name)
+        guard !staleNames.isEmpty else { return }
+        importNoticeMessage = L10n.Media.staleLinksDetected(staleNames.joined(separator: ", "))
+    }
+
+    private func handleShowMediaUnavailable(
+        sectionID: UUID,
+        sectionName: String,
+        reason: String,
+        clearAssignment: Bool
+    ) async {
+        guard project.sections.contains(where: { $0.id == sectionID && $0.hasShowMediaLink }) else { return }
+
+        importNoticeMessage = L10n.Media.unavailableForSection(sectionName, reason: reason)
+        if clearAssignment {
+            clearShowMediaLink(for: sectionID)
         }
     }
 
@@ -819,7 +1023,7 @@ final class WorkspaceViewModel {
         guard force || section.id != lastLyricSyncedSectionID else { return }
 
         lastLyricSyncedSectionID = section.id
-        sendLyricSlideTrigger(for: section)
+        sendSectionShowTriggers(for: section)
     }
 
     func prepareMIDIInput() {
@@ -850,8 +1054,28 @@ final class WorkspaceViewModel {
         guard isApplicationActive != active else { return }
         isApplicationActive = active
         syncMeterMonitoring()
+        if active {
+            activateLvoqShowSync()
+        }
         guard isPlaying else { return }
         startPlaybackTimer()
+    }
+
+    func activateLvoqShowSync() {
+        lyricSync.restartDiscovery()
+        lyricSync.startHeartbeat()
+        Task { await refreshLvoqShowConnection() }
+    }
+
+    private func refreshLvoqShowConnection() async {
+        _ = await lyricSync.ensureConnected()
+        if project.sections.contains(where: \.hasLyricSlideLink) {
+            await refreshLyricCatalog()
+        }
+        if project.sections.contains(where: \.hasShowMediaLink) {
+            await refreshShowMediaCatalog()
+        }
+        await resyncLyricLinksWithLvoqShow()
     }
 
     var formattedCurrentTime: String {
@@ -1310,7 +1534,11 @@ final class WorkspaceViewModel {
         applySavedMIDIDeviceConnection()
         clampZoomToTimelineLimits()
         lastLyricSyncedSectionID = nil
-        Task { await resyncLyricLinksWithLvoqShow() }
+        lyricCatalog = nil
+        showMediaCatalog = nil
+        lyricSyncErrorMessage = nil
+        showMediaSyncErrorMessage = nil
+        activateLvoqShowSync()
     }
 
     private func replaceProject(with newProject: DAWProject) {
@@ -1675,20 +1903,17 @@ final class WorkspaceViewModel {
 
     func saveProject() {
         do {
+            let document = makeSavedDocument()
 #if os(macOS)
             if let currentProjectURL {
+                applyProjectNameFromFileURL(currentProjectURL)
+                beginAccessIfNeeded(for: currentProjectURL)
                 try projectPersistence.save(document: makeSavedDocument(), to: currentProjectURL)
                 return
             }
-
-            guard let url = ProjectFilePanel.chooseSaveURL(defaultName: project.name) else { return }
-            try projectPersistence.save(document: makeSavedDocument(), to: url)
-            currentProjectURL = url
+            try presentProjectSavePanel(document: document)
 #else
-            projectFileDocument = LvoqPlaybackProjectFileDocument(
-                data: try projectPersistence.exportData(document: makeSavedDocument())
-            )
-            showSaveProjectPanel = true
+            try presentProjectSavePanel(document: document)
 #endif
         } catch {
             errorMessage = error.localizedDescription
@@ -1697,19 +1922,17 @@ final class WorkspaceViewModel {
 
     func saveProjectAs() {
         do {
-#if os(macOS)
-            guard let url = ProjectFilePanel.chooseSaveURL(defaultName: project.name) else { return }
-            try projectPersistence.save(document: makeSavedDocument(), to: url)
-            currentProjectURL = url
-#else
-            projectFileDocument = LvoqPlaybackProjectFileDocument(
-                data: try projectPersistence.exportData(document: makeSavedDocument())
-            )
-            showSaveProjectPanel = true
-#endif
+            try presentProjectSavePanel(document: makeSavedDocument())
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func presentProjectSavePanel(document: SavedProjectDocument) throws {
+        projectFileDocument = LvoqPlaybackProjectFileDocument(
+            data: try projectPersistence.exportData(document: document)
+        )
+        showSaveProjectPanel = true
     }
 
     func openProject() {
@@ -1721,10 +1944,24 @@ final class WorkspaceViewModel {
 #endif
     }
 
+    var defaultProjectSaveFilename: String {
+        let raw = project.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = raw.isEmpty || project.name == L10n.App.untitledProject ? "Untitled" : raw
+        return (fallback as NSString).deletingPathExtension
+    }
+
     func handleProjectSaveResult(_ result: Result<URL, Error>) {
         switch result {
         case .success(let url):
-            currentProjectURL = url
+            let resolved = normalizedProjectURL(url)
+            applyProjectNameFromFileURL(resolved)
+            beginAccessIfNeeded(for: resolved)
+            currentProjectURL = resolved
+            do {
+                try projectPersistence.save(document: makeSavedDocument(), to: resolved)
+            } catch {
+                reportError(error)
+            }
             if pendingNewProjectAfterSave {
                 pendingNewProjectAfterSave = false
                 performResetSession()
@@ -1735,6 +1972,12 @@ final class WorkspaceViewModel {
         }
     }
 
+    func applyProjectNameFromFileURL(_ url: URL) {
+        let name = url.deletingPathExtension().lastPathComponent.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        project.name = name
+    }
+
     func loadProject(from url: URL) {
         beginAccessIfNeeded(for: url)
 
@@ -1742,6 +1985,7 @@ final class WorkspaceViewModel {
             let resolvedURL = normalizedProjectURL(url)
             let document = try projectPersistence.load(from: resolvedURL)
             applyLoadedProject(document)
+            applyProjectNameFromFileURL(resolvedURL)
             currentProjectURL = resolvedURL
         } catch {
             errorMessage = error.localizedDescription
@@ -1750,10 +1994,13 @@ final class WorkspaceViewModel {
 
     private func normalizedProjectURL(_ url: URL) -> URL {
         if url.pathExtension.isEmpty {
-            let withExtension = url.appendingPathExtension(ProjectPersistenceService.packageExtension)
-            if FileManager.default.fileExists(atPath: withExtension.path) {
-                return withExtension
+            for ext in LvoqPlaybackProjectType.supportedFileExtensions {
+                let candidate = url.appendingPathExtension(ext)
+                if FileManager.default.fileExists(atPath: candidate.path) {
+                    return candidate
+                }
             }
+            return url.appendingPathExtension(ProjectPersistenceService.packageExtension)
         }
         return url
     }
@@ -1802,7 +2049,11 @@ final class WorkspaceViewModel {
         }
         clampZoomToTimelineLimits()
         lastLyricSyncedSectionID = nil
-        Task { await resyncLyricLinksWithLvoqShow() }
+        lyricCatalog = nil
+        showMediaCatalog = nil
+        lyricSyncErrorMessage = nil
+        showMediaSyncErrorMessage = nil
+        activateLvoqShowSync()
     }
 
     func importMultitrackFolder(
@@ -2068,6 +2319,8 @@ final class WorkspaceViewModel {
         }
     }
 
+    private var audioRoutingApplyTask: Task<Void, Never>?
+
     func applyAudioSettings() {
         let wasPlaying = isPlaying
         let resumeTime = arrangementEngine.currentTime
@@ -2075,21 +2328,44 @@ final class WorkspaceViewModel {
             pause()
         }
 
-        do {
-            try audioEngine.apply(settings: project.audioSettings)
-            if !project.tracks.isEmpty {
-                guard configureAudioEngine() else { return }
-            }
+        audioRoutingApplyTask?.cancel()
+        audioRoutingApplyTask = Task { @MainActor in
             refreshAudioDevices()
-            reconcileStoredOutputDeviceIfNeeded()
-            if wasPlaying {
-                playheadTime = resumeTime
-                play()
+            reconcileOutputChannelPairIfNeeded()
+
+            #if os(macOS)
+            try? await Task.sleep(for: .milliseconds(450))
+            #endif
+            guard !Task.isCancelled else { return }
+
+            do {
+                if project.tracks.isEmpty {
+                    try audioEngine.apply(settings: project.audioSettings)
+                } else {
+                    guard configureAudioEngineWithDeviceFallback() else { return }
+                }
+                reconcileStoredOutputDeviceIfNeeded()
+                guard !Task.isCancelled else { return }
+                if wasPlaying {
+                    playheadTime = resumeTime
+                    play()
+                }
+            } catch {
+                refreshAudioDevices()
+                reportError(error)
             }
-        } catch {
-            refreshAudioDevices()
-            reportError(error)
         }
+    }
+
+    private func configureAudioEngineWithDeviceFallback() -> Bool {
+        if configureAudioEngine() { return true }
+#if os(macOS)
+        project.audioSettings.outputChannelPair = 0
+        reconcileOutputChannelPairIfNeeded()
+        return configureAudioEngine()
+#else
+        return false
+#endif
     }
 
 #if !os(macOS)
@@ -2102,6 +2378,18 @@ final class WorkspaceViewModel {
 
     func refreshAudioDevices() {
         availableOutputDevices = AudioDeviceService.listOutputDevices()
+        reconcileOutputChannelPairIfNeeded()
+    }
+
+    private func reconcileOutputChannelPairIfNeeded() {
+        guard let device = AudioDeviceService.device(
+            matching: project.audioSettings,
+            in: availableOutputDevices
+        ) else { return }
+
+        let pairs = AudioDeviceService.channelPairOptions(for: device)
+        guard !pairs.contains(project.audioSettings.outputChannelPair) else { return }
+        project.audioSettings.outputChannelPair = pairs.last(where: { $0 <= project.audioSettings.outputChannelPair }) ?? pairs.first ?? 0
     }
 
     var activePitchTrack: AudioTrack? {
@@ -2737,6 +3025,10 @@ final class WorkspaceViewModel {
             sectionIDForLyricLink = nil
             isSectionLyricLinkSheetPresented = false
         }
+        if sectionIDForMediaLink == sectionID {
+            sectionIDForMediaLink = nil
+            isSectionMediaLinkSheetPresented = false
+        }
         lyricCatalog = lyricCatalog?.clearingSectionLinks(sectionID)
     }
 
@@ -2905,7 +3197,7 @@ final class WorkspaceViewModel {
 
         midiOutput.sendSectionTrigger(section)
         lastLyricSyncedSectionID = section.id
-        sendLyricSlideTrigger(for: section)
+        sendSectionShowTriggers(for: section)
 
         switch result {
         case .queuedForEnd:
@@ -3045,6 +3337,13 @@ final class WorkspaceViewModel {
 
         guard event.kind == .noteOn || event.kind == .controlChange else { return }
 
+        let now = Date()
+        if let last = lastMIDISectionTriggerAt,
+           now.timeIntervalSince(last) < midiSectionTriggerCooldown {
+            return
+        }
+        lastMIDISectionTriggerAt = now
+
         triggerSection(section)
     }
 
@@ -3139,7 +3438,10 @@ final class WorkspaceViewModel {
         }
 #endif
         if enabled {
-            Task { await refreshLyricCatalog() }
+            Task {
+                await refreshLyricCatalog()
+                await refreshShowMediaCatalog()
+            }
         } else {
             cancelMIDILearn()
         }

@@ -21,11 +21,25 @@ struct FileCommands: Commands {
             .keyboardShortcut("s", modifiers: [.command, .shift])
         }
 
-        CommandGroup(after: .newItem) {
+        CommandGroup(replacing: .newItem) { }
+
+        CommandMenu(L10n.Common.open) {
             Button(L10n.File.openProject) {
                 viewModel.openProject()
             }
             .keyboardShortcut("o", modifiers: .command)
+
+            Divider()
+
+            Button(L10n.Import.audioFiles) {
+                viewModel.presentImportPanel(for: .audioFiles)
+            }
+            .keyboardShortcut("i", modifiers: .command)
+
+            Button(L10n.Import.folder) {
+                viewModel.presentImportPanel(for: .folder)
+            }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
         }
     }
 }

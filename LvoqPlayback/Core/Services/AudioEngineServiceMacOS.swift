@@ -17,16 +17,25 @@ final class AudioEngineServiceMacOS: AudioEnginePlatformServices {
     }
 
     func apply(settings: AudioSettings, host: AudioEngineServiceHost) throws {
-        guard host.avEngine.isRunning else { return }
         try applyOutputRouting(settings: settings, host: host)
     }
 
     func applyOutputRouting(settings: AudioSettings, host: AudioEngineServiceHost) throws {
-        guard host.avEngine.isRunning else { return }
+        let shouldRunAfterRouting = host.avEngine.isRunning
+        if shouldRunAfterRouting {
+            host.hostStopEngineIfRunning()
+        }
+
+        if !host.avEngine.isRunning {
+            host.avEngine.prepare()
+        }
+
         try applyMacOutputDevice(settings: settings, host: host)
-        host.avEngine.stop()
-        try host.hostStartEngine()
-        host.engineIsRunning = true
+
+        if shouldRunAfterRouting {
+            try host.hostStartEngine()
+            host.engineIsRunning = true
+        }
     }
 
     func reactivateSessionIfNeeded(host: AudioEngineServiceHost) throws {}
@@ -52,6 +61,38 @@ final class AudioEngineServiceMacOS: AudioEnginePlatformServices {
             0,
             &device,
             UInt32(MemoryLayout<AudioDeviceID>.size)
+        )
+
+        guard status == noErr else {
+            throw AudioEngineError.deviceSelectionFailed
+        }
+
+        try applyMacOutputChannelMap(settings: settings, host: host, deviceID: deviceID)
+    }
+
+    private func applyMacOutputChannelMap(
+        settings: AudioSettings,
+        host: AudioEngineServiceHost,
+        deviceID: AudioDeviceID
+    ) throws {
+        guard let audioUnit = host.avEngine.outputNode.audioUnit else {
+            throw AudioEngineError.deviceSelectionFailed
+        }
+
+        let deviceChannels = AudioDeviceService.outputChannelCount(for: deviceID)
+        let pairIndex = max(0, settings.outputChannelPair)
+        var channelMap = AudioDeviceService.halStereoOutputChannelMap(
+            deviceChannelCount: deviceChannels,
+            pairIndex: pairIndex
+        )
+
+        let status = AudioUnitSetProperty(
+            audioUnit,
+            kAudioOutputUnitProperty_ChannelMap,
+            kAudioUnitScope_Output,
+            0,
+            &channelMap,
+            UInt32(channelMap.count * MemoryLayout<Int32>.size)
         )
 
         guard status == noErr else {

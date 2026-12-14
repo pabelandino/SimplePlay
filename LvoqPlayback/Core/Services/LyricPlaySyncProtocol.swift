@@ -23,9 +23,17 @@ enum LyricPlaySyncMessageKind: String, Codable, Sendable {
     case showSlide
     case linkSection
     case linkSectionAck
+    case mediaCatalogRequest
+    case mediaCatalogResponse
+    case showMedia
     case presence
     case presenceAck
     case error
+}
+
+enum LyricPlaySyncMediaKind: String, Codable, Sendable {
+    case image
+    case video
 }
 
 struct LyricPlaySyncMessage: Codable, Sendable {
@@ -33,6 +41,8 @@ struct LyricPlaySyncMessage: Codable, Sendable {
     var catalog: LyricSlideCatalog?
     var showSlide: ShowSlideCommand?
     var linkSection: LinkSectionCommand?
+    var mediaCatalog: ShowMediaCatalog?
+    var showMedia: ShowMediaCommand?
     var errorMessage: String?
 }
 
@@ -125,6 +135,53 @@ struct LinkSectionCommand: Codable, Sendable {
     let sectionID: UUID
     let projectID: UUID?
     let projectName: String?
+}
+
+struct ShowMediaCatalogItem: Codable, Sendable, Identifiable, Hashable {
+    var id: UUID { assetID }
+    let assetID: UUID
+    let kind: LyricPlaySyncMediaKind
+    let displayName: String
+}
+
+struct ShowMediaCatalog: Codable, Sendable {
+    var items: [ShowMediaCatalogItem]
+}
+
+struct ShowMediaCommand: Codable, Sendable {
+    let assetID: UUID
+    let kind: LyricPlaySyncMediaKind
+    let sectionID: UUID?
+    let projectID: UUID?
+    /// When true, Lvoq Show hides lyric text and only presents the media background.
+    let hideLyrics: Bool
+
+    init(
+        assetID: UUID,
+        kind: LyricPlaySyncMediaKind,
+        sectionID: UUID? = nil,
+        projectID: UUID? = nil,
+        hideLyrics: Bool = false
+    ) {
+        self.assetID = assetID
+        self.kind = kind
+        self.sectionID = sectionID
+        self.projectID = projectID
+        self.hideLyrics = hideLyrics
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        assetID = try container.decode(UUID.self, forKey: .assetID)
+        kind = try container.decode(LyricPlaySyncMediaKind.self, forKey: .kind)
+        sectionID = try container.decodeIfPresent(UUID.self, forKey: .sectionID)
+        projectID = try container.decodeIfPresent(UUID.self, forKey: .projectID)
+        hideLyrics = try container.decodeIfPresent(Bool.self, forKey: .hideLyrics) ?? false
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case assetID, kind, sectionID, projectID, hideLyrics
+    }
 }
 
 enum LyricPlaySyncCodec {

@@ -4,6 +4,7 @@
 //
 
 import AVFoundation
+import CryptoKit
 import Foundation
 
 /// Generates downsampled peak data for waveform rendering with chunked IO and disk cache.
@@ -140,7 +141,8 @@ actor WaveformCache {
         let modified = attributes[.modificationDate] as? Date
         let region = duration.map { "\(sourceOffset)|\($0)" } ?? "full"
         let fingerprint = "\(url.path)|\(size?.intValue ?? 0)|\(modified?.timeIntervalSince1970 ?? 0)|\(sampleCount)|\(region)"
-        return fingerprint.data(using: .utf8)?.base64EncodedString() ?? url.lastPathComponent
+        let digest = SHA256.hash(data: Data(fingerprint.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
     }
 
     private func diskURL(for key: String) -> URL {

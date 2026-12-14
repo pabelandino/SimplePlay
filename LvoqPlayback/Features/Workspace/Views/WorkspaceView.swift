@@ -32,6 +32,9 @@ private struct WorkspaceLifecycleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onAppear {
+                viewModel.setApplicationSceneActive(true)
+            }
             .onChange(of: scenePhase) { _, phase in
                 viewModel.setApplicationSceneActive(phase == .active)
             }

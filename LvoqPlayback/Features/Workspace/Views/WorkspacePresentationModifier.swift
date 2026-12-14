@@ -18,7 +18,7 @@ struct WorkspacePresentationModifier: ViewModifier {
             }
             .fileImporter(
                 isPresented: $viewModel.showOpenProjectPanel,
-                allowedContentTypes: [.simplePlayProject],
+                allowedContentTypes: [.lvoqPlayProject, .simplePlayProject],
                 allowsMultipleSelection: false
             ) { result in
                 switch result {
@@ -32,8 +32,8 @@ struct WorkspacePresentationModifier: ViewModifier {
             .fileExporter(
                 isPresented: $viewModel.showSaveProjectPanel,
                 document: viewModel.projectFileDocument,
-                contentType: .simplePlayProject,
-                defaultFilename: viewModel.project.name
+                contentType: .lvoqPlayProject,
+                defaultFilename: viewModel.defaultProjectSaveFilename
             ) { result in
                 viewModel.handleProjectSaveResult(result)
             }
@@ -91,6 +91,9 @@ struct WorkspacePresentationModifier: ViewModifier {
             .sheet(isPresented: workspaceLyricLinkSheetBinding, onDismiss: dismissLyricLinkSheet) {
                 lyricLinkSheet
             }
+            .sheet(isPresented: workspaceMediaLinkSheetBinding, onDismiss: dismissMediaLinkSheet) {
+                mediaLinkSheet
+            }
     }
 
     private var deleteSectionDialogTitle: String {
@@ -134,5 +137,29 @@ struct WorkspacePresentationModifier: ViewModifier {
     private func dismissLyricLinkSheet() {
         viewModel.sectionIDForLyricLink = nil
         viewModel.isSectionLyricLinkSheetPresented = false
+    }
+
+    private var workspaceMediaLinkSheetBinding: Binding<Bool> {
+        Binding(
+            get: {
+                if viewModel.isPhoneSectionAssignSheetPresented {
+                    return false
+                }
+                return viewModel.isSectionMediaLinkSheetPresented
+            },
+            set: { viewModel.isSectionMediaLinkSheetPresented = $0 }
+        )
+    }
+
+    @ViewBuilder
+    private var mediaLinkSheet: some View {
+        if let section = viewModel.sectionForMediaLink {
+            SectionMediaLinkSheet(viewModel: viewModel, section: section)
+        }
+    }
+
+    private func dismissMediaLinkSheet() {
+        viewModel.sectionIDForMediaLink = nil
+        viewModel.isSectionMediaLinkSheetPresented = false
     }
 }

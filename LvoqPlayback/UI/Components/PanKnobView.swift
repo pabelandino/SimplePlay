@@ -7,38 +7,53 @@ import SwiftUI
 
 struct PanKnobView: View {
     @Binding var pan: Double
-    @State private var dragStartPan: Double?
+
+    private let trackHeight: CGFloat = 4
+    private let thumbSize: CGFloat = 12
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(DAWTheme.surfaceElevated)
-                .overlay {
-                    Circle()
-                        .stroke(DAWTheme.border, lineWidth: 1)
-                }
+        GeometryReader { geometry in
+            let width = max(geometry.size.width, 1)
+            let centerY = geometry.size.height / 2
+            let thumbX = CGFloat((pan + 1) / 2) * width
 
-            Rectangle()
-                .fill(DAWTheme.accent)
-                .frame(width: 2, height: 7)
-                .offset(y: -4)
-                .rotationEffect(.degrees(pan * 135))
-        }
-        .frame(width: 22, height: 22)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    if dragStartPan == nil {
-                        dragStartPan = pan
+            ZStack {
+                Capsule()
+                    .fill(DAWTheme.border.opacity(0.55))
+                    .frame(height: trackHeight)
+                    .frame(maxWidth: .infinity)
+
+                Rectangle()
+                    .fill(DAWTheme.accent.opacity(0.35))
+                    .frame(width: 1, height: trackHeight + 6)
+
+                Circle()
+                    .fill(DAWTheme.accent)
+                    .frame(width: thumbSize, height: thumbSize)
+                    .overlay {
+                        Circle()
+                            .stroke(DAWTheme.textPrimary.opacity(0.15), lineWidth: 0.5)
                     }
-                    let delta = value.translation.width / 60
-                    pan = min(1, max(-1, (dragStartPan ?? pan) + delta))
-                }
-                .onEnded { _ in
-                    dragStartPan = nil
-                }
-        )
-        .help("Pan")
+                    .position(x: thumbX, y: centerY)
+                    .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let x = min(max(0, value.location.x), width)
+                        pan = min(1, max(-1, Double(x / width) * 2 - 1))
+                    }
+            )
+        }
+        .frame(height: 22)
+        .accessibilityLabel("Pan")
+        .accessibilityValue(panLabel)
+    }
+
+    private var panLabel: String {
+        if abs(pan) < 0.02 { return "Center" }
+        return pan < 0 ? "Left \(Int(abs(pan) * 100))%" : "Right \(Int(pan * 100))%"
     }
 }
 

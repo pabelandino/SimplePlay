@@ -126,9 +126,7 @@ struct TopToolbarView: View {
 
             settingsButton
             openButton
-            projectSessionButton
             saveButton
-            importButton
         }
     }
 
@@ -147,26 +145,13 @@ struct TopToolbarView: View {
 
     @ViewBuilder
     private var openButton: some View {
-        if usesCompactToolbarActions {
-            toolbarIconButton(systemName: "folder", accessibilityLabel: L10n.File.openProjectShort) {
-                viewModel.openProject()
-            }
-        } else {
-            toolbarLabeledButton(title: L10n.Common.open, systemName: "folder", help: L10n.File.openProjectShort) {
-                viewModel.openProject()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var projectSessionButton: some View {
 #if os(iOS)
-        ProjectSessionToolbarMenuButton(
+        OpenToolbarMenuButton(
             viewModel: viewModel,
             showsLabel: !usesCompactToolbarActions
         )
 #else
-        projectSessionMenu(labeled: !usesCompactToolbarActions)
+        openMenu(labeled: !usesCompactToolbarActions)
 #endif
     }
 
@@ -188,74 +173,36 @@ struct TopToolbarView: View {
     }
 
     @ViewBuilder
-    private var importButton: some View {
-#if os(iOS)
-        ImportToolbarMenuButton(
-            viewModel: viewModel,
-            showsLabel: !usesCompactToolbarActions
-        )
-#else
-        importMenu(labeled: !usesCompactToolbarActions)
-#endif
-    }
-
-    @ViewBuilder
-    private func importMenu(labeled: Bool) -> some View {
+    private func openMenu(labeled: Bool) -> some View {
         Menu {
-            importMenuItems
+            openMenuItems
         } label: {
             if labeled {
                 HStack(spacing: 5) {
-                    Image(systemName: "waveform.badge.plus")
-                    Text(L10n.Common.importLabel)
+                    Image(systemName: "folder")
+                    Text(L10n.Common.open)
                         .font(.caption.weight(.semibold))
                 }
             } else {
-                Image(systemName: "waveform.badge.plus")
+                Image(systemName: "folder")
             }
         }
         .modifier(ToolbarMenuButtonStyleModifier(labeled: labeled))
-        .accessibilityLabel(L10n.Import.audio)
-        .help(L10n.Import.help)
+        .accessibilityLabel(L10n.File.openProject)
+        .help(L10n.File.openProject)
     }
 
     @ViewBuilder
-    private func projectSessionMenu(labeled: Bool) -> some View {
-        Menu {
-            projectSessionMenuItems
-        } label: {
-            if labeled {
-                HStack(spacing: 5) {
-                    Image(systemName: "doc.badge.plus")
-                    Text(L10n.Common.new)
-                        .font(.caption.weight(.semibold))
-                }
-            } else {
-                Image(systemName: "doc.badge.plus")
-            }
+    private var openMenuItems: some View {
+        Button(L10n.File.openProject, systemImage: "doc") {
+            viewModel.openProject()
         }
-        .modifier(ToolbarMenuButtonStyleModifier(labeled: labeled))
-        .accessibilityLabel(L10n.File.projectSession)
-        .help(L10n.Import.sessionHelp)
-    }
-
-    @ViewBuilder
-    private var importMenuItems: some View {
+        Divider()
         Button(L10n.Import.audioFiles, systemImage: "doc.badge.plus") {
             viewModel.presentImportPanel(for: .audioFiles)
         }
         Button(L10n.Import.folder, systemImage: "folder.badge.plus") {
             viewModel.presentImportPanel(for: .folder)
-        }
-    }
-
-    @ViewBuilder
-    private var projectSessionMenuItems: some View {
-        Button(L10n.File.newProject, systemImage: "doc") {
-            viewModel.requestNewProject()
-        }
-        Button(L10n.File.resetSession, systemImage: "arrow.counterclockwise", role: .destructive) {
-            viewModel.requestResetSession()
         }
     }
 

@@ -468,6 +468,7 @@ struct MIDIMappingBarView: View {
         .task(id: viewModel.isMIDIMappingAssignModeEnabled) {
             guard viewModel.isMIDIMappingAssignModeEnabled else { return }
             await viewModel.refreshLyricCatalog()
+            await viewModel.refreshShowMediaCatalog()
         }
     }
 
@@ -500,16 +501,19 @@ struct MIDIMappingBarView: View {
             } else if let catalog = viewModel.lyricCatalog {
                 Text(L10n.Lyric.slidesCount(catalog.slides.count, title: catalog.lyricTitle))
             } else {
-                Text(viewModel.lyricSyncErrorMessage ?? L10n.Lyric.notOnNetwork)
+                Text(viewModel.lyricSyncErrorMessage ?? L10n.Lyric.openInShowHint)
             }
 
             Spacer(minLength: 0)
 
             Button(L10n.Common.refresh) {
-                Task { await viewModel.refreshLyricCatalog() }
+                Task {
+                    await viewModel.refreshLyricCatalog()
+                    await viewModel.refreshShowMediaCatalog()
+                }
             }
             .buttonStyle(DAWSecondaryButtonStyle())
-            .disabled(viewModel.isLoadingLyricCatalog)
+            .disabled(viewModel.isLoadingLyricCatalog || viewModel.isLoadingShowMediaCatalog)
         }
         .font(.caption2)
         .foregroundStyle(DAWTheme.textSecondary)
@@ -603,6 +607,12 @@ struct MIDIMappingBarView: View {
                     .frame(height: 1)
 
                 sectionLyricAssignRow(section)
+
+                Rectangle()
+                    .fill(DAWTheme.border.opacity(0.85))
+                    .frame(height: 1)
+
+                sectionMediaAssignRow(section)
             }
         }
         .frame(width: isCompact ? (isPhoneLandscape ? 128 : 148) : 176)
@@ -779,6 +789,57 @@ struct MIDIMappingBarView: View {
         .accessibilityLabel(section.hasLyricSlideLink ? L10n.Lyric.accessibilityChange(section.name) : L10n.Lyric.accessibilityAssign(section.name))
     }
 
+    @ViewBuilder
+    private func sectionMediaAssignRow(_ section: ArrangementSection) -> some View {
+        Button {
+            viewModel.presentMediaLinkSheet(for: section.id)
+        } label: {
+            sectionMediaAssignLabel(section)
+        }
+        .buttonStyle(SectionMappingAssignButtonStyle(isLearning: false))
+        .accessibilityLabel(section.hasShowMediaLink ? L10n.Media.accessibilityChange(section.name) : L10n.Media.accessibilityAssign(section.name))
+    }
+
+    private func showMediaLabelColor(for section: ArrangementSection) -> Color {
+        if viewModel.showMediaIsMissingFromCatalog(section) {
+            return .orange
+        }
+        return section.hasShowMediaLink ? DAWTheme.textPrimary : DAWTheme.textSecondary
+    }
+
+    private func sectionMediaAssignLabel(_ section: ArrangementSection) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "photo.on.rectangle")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(section.hasShowMediaLink ? DAWTheme.playhead : DAWTheme.textSecondary)
+
+            Text(viewModel.showMediaLabel(for: section, catalog: viewModel.showMediaCatalog))
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(showMediaLabelColor(for: section))
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: 0)
+
+            if viewModel.isLoadingShowMediaCatalog {
+                ProgressView()
+                    .controlSize(.small)
+            } else if viewModel.showMediaCatalog != nil {
+                Text(section.hasShowMediaLink ? L10n.Common.change : L10n.Media.mediaShort)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(DAWTheme.textPrimary.opacity(0.85))
+            } else {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.red.opacity(0.85))
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DAWTheme.background.opacity(0.45))
+    }
+
     private func sectionLyricAssignLabel(_ section: ArrangementSection) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "text.below.photo")
@@ -888,6 +949,9 @@ struct MIDIMappingBarView: View {
             var details = L10n.MIDI.playHelp(section: section.name, assignment: assignment)
             if section.hasLyricSlideLink {
                 details += " · \(viewModel.lyricSlideLabel(for: section, catalog: viewModel.lyricCatalog))"
+            }
+            if section.hasShowMediaLink {
+                details += " · \(viewModel.showMediaLabel(for: section, catalog: viewModel.showMediaCatalog))"
             }
             return details
         case .playing:

@@ -332,6 +332,11 @@ final class AudioEngineService {
         lastPlaybackError = nil
         try platformServices.configureSessionBeforeEngineGraph(settings: project.audioSettings, host: self)
 
+        let stereoFormat = AVAudioFormat(
+            standardFormatWithSampleRate: project.audioSettings.sampleRate.rawValue,
+            channels: 2
+        )
+
         for group in project.groups {
             let groupMixer = AVAudioMixerNode()
             let groupGain = AVAudioUnitEQ(numberOfBands: 1)
@@ -339,8 +344,13 @@ final class AudioEngineService {
 
             engine.attach(groupMixer)
             engine.attach(groupGain)
-            engine.connect(groupMixer, to: groupGain, format: nil)
-            engine.connect(groupGain, to: mainMixer, format: nil)
+            if let stereoFormat {
+                engine.connect(groupMixer, to: groupGain, format: stereoFormat)
+                engine.connect(groupGain, to: mainMixer, format: stereoFormat)
+            } else {
+                engine.connect(groupMixer, to: groupGain, format: nil)
+                engine.connect(groupGain, to: mainMixer, format: nil)
+            }
             groupMixers[group.id] = groupMixer
             groupGainUnits[group.id] = groupGain
         }
@@ -363,8 +373,13 @@ final class AudioEngineService {
                 return mainMixer
             }()
 
-            engine.connect(trackMixer, to: gainUnit, format: nil)
-            engine.connect(gainUnit, to: destination, format: nil)
+            if let stereoFormat {
+                engine.connect(trackMixer, to: gainUnit, format: stereoFormat)
+                engine.connect(gainUnit, to: destination, format: stereoFormat)
+            } else {
+                engine.connect(trackMixer, to: gainUnit, format: nil)
+                engine.connect(gainUnit, to: destination, format: nil)
+            }
             trackMixers[track.id] = trackMixer
             trackGainUnits[track.id] = gainUnit
 
@@ -405,8 +420,8 @@ final class AudioEngineService {
         refreshMeterMonitoring()
 
         do {
-            try platformPlayback.finishEngineConfiguration(in: self)
             try platformServices.applyOutputRouting(settings: project.audioSettings, host: self)
+            try platformPlayback.finishEngineConfiguration(in: self)
         } catch {
             throw AudioEngineError.engineStartFailed
         }
@@ -554,6 +569,7 @@ final class AudioEngineService {
     }
 
     func apply(settings: AudioSettings) throws {
+        pause()
         try platformServices.apply(settings: settings, host: self)
     }
 
@@ -2702,8 +2718,28 @@ final class AudioEngineService {
 
     @discardableResult
     private func safelyPlayPlayer(_ player: AVAudioPlayerNode, at when: AVAudioTime? = nil) -> Bool {
-        guard isNodeConnected(player), engine.isRunning else { return false }
-        player.play(at: when)
+        guard isNodeConnected(player), engine.isRunning, playbackGraphIsHealthy else { return false }
+        if let when {
+            if #available(macOS 13.0, iOS 16.0, *) {
+                do {
+                    try player.play(at: when)
+                } catch {
+                    return false
+                }
+            } else {
+                player.play(at: when)
+            }
+        } else {
+            if #available(macOS 13.0, iOS 16.0, *) {
+                do {
+                    try player.play()
+                } catch {
+                    return false
+                }
+            } else {
+                player.play()
+            }
+        }
         renderedPlayerIDs.insert(ObjectIdentifier(player))
         return true
     }

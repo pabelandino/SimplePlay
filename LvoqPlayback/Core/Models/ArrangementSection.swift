@@ -27,6 +27,11 @@ struct ArrangementSection: Identifiable, Codable, Sendable, Equatable {
     var lyricSlideID: UUID?
     /// Cached slide order for display when Lvoq Show is offline.
     var lyricSlideOrder: Int?
+    /// Lvoq Show image or video played when this section is triggered.
+    var showMediaAssetID: UUID?
+    var showMediaKind: LyricPlaySyncMediaKind?
+    /// Cached label when Lvoq Show is offline.
+    var showMediaDisplayName: String?
 
     init(
         id: UUID = UUID(),
@@ -42,7 +47,10 @@ struct ArrangementSection: Identifiable, Codable, Sendable, Equatable {
         waitForCurrentToFinish: Bool = true,
         lyricDocumentID: UUID? = nil,
         lyricSlideID: UUID? = nil,
-        lyricSlideOrder: Int? = nil
+        lyricSlideOrder: Int? = nil,
+        showMediaAssetID: UUID? = nil,
+        showMediaKind: LyricPlaySyncMediaKind? = nil,
+        showMediaDisplayName: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -58,6 +66,9 @@ struct ArrangementSection: Identifiable, Codable, Sendable, Equatable {
         self.lyricDocumentID = lyricDocumentID
         self.lyricSlideID = lyricSlideID
         self.lyricSlideOrder = lyricSlideOrder
+        self.showMediaAssetID = showMediaAssetID
+        self.showMediaKind = showMediaKind
+        self.showMediaDisplayName = showMediaDisplayName
     }
 
     enum CodingKeys: String, CodingKey {
@@ -65,6 +76,7 @@ struct ArrangementSection: Identifiable, Codable, Sendable, Equatable {
         case midiNote, midiChannel, midiUsesControlChange, playbackMode
         case nextSectionID, waitForCurrentToFinish
         case lyricDocumentID, lyricSlideID, lyricSlideOrder
+        case showMediaAssetID, showMediaKind, showMediaDisplayName
     }
 
     init(from decoder: Decoder) throws {
@@ -82,6 +94,9 @@ struct ArrangementSection: Identifiable, Codable, Sendable, Equatable {
         lyricDocumentID = try container.decodeIfPresent(UUID.self, forKey: .lyricDocumentID)
         lyricSlideID = try container.decodeIfPresent(UUID.self, forKey: .lyricSlideID)
         lyricSlideOrder = try container.decodeIfPresent(Int.self, forKey: .lyricSlideOrder)
+        showMediaAssetID = try container.decodeIfPresent(UUID.self, forKey: .showMediaAssetID)
+        showMediaKind = try container.decodeIfPresent(LyricPlaySyncMediaKind.self, forKey: .showMediaKind)
+        showMediaDisplayName = try container.decodeIfPresent(String.self, forKey: .showMediaDisplayName)
 
         if let storedColor = try container.decodeIfPresent(String.self, forKey: .colorHex) {
             colorHex = storedColor
@@ -102,5 +117,13 @@ struct ArrangementSection: Identifiable, Codable, Sendable, Equatable {
 
     var hasLyricSlideLink: Bool {
         lyricDocumentID != nil && lyricSlideID != nil
+    }
+
+    var hasShowMediaLink: Bool {
+        showMediaAssetID != nil && showMediaKind != nil
+    }
+
+    var triggersLvoqShowOutput: Bool {
+        hasLyricSlideLink || hasShowMediaLink
     }
 }

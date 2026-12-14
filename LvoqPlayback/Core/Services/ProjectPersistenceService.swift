@@ -136,7 +136,10 @@ struct ProjectPersistenceService: Sendable {
         if url.pathExtension.isEmpty {
             return url.appendingPathExtension(Self.packageExtension)
         }
-        return url
+        if LvoqPlaybackProjectType.isSupportedProjectFileExtension(url.pathExtension) {
+            return url
+        }
+        return url.appendingPathExtension(Self.packageExtension)
     }
 
     private func prepareDirectory(_ url: URL) throws {

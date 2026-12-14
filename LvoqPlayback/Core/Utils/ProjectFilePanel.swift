@@ -11,15 +11,36 @@ import UniformTypeIdentifiers
 
 enum ProjectFilePanel {
     static func chooseSaveURL(defaultName: String) -> URL? {
+        NSApp.activate(ignoringOtherApps: true)
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = "\(defaultName).\(ProjectPersistenceService.packageExtension)"
+        panel.isExtensionHidden = false
+        panel.allowedContentTypes = [.lvoqPlayProject, .simplePlayProject]
+        panel.nameFieldStringValue = sanitizedSaveFileName(defaultName)
         panel.prompt = L10n.Panel.save
         panel.title = L10n.Panel.saveTitle
-        return panel.runModal() == .OK ? panel.url : nil
+        let response = panel.runModal()
+        guard response == .OK, let url = panel.url else { return nil }
+        _ = url.startAccessingSecurityScopedResource()
+        return url
+    }
+
+    private static func sanitizedSaveFileName(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = trimmed.isEmpty ? "Untitled" : trimmed
+        let ext = ".\(ProjectPersistenceService.packageExtension)"
+        if base.lowercased().hasSuffix(ext) {
+            return String(base.dropLast(ext.count))
+        }
+        let pathExtension = URL(fileURLWithPath: base).pathExtension
+        if !pathExtension.isEmpty {
+            return (base as NSString).deletingPathExtension
+        }
+        return base
     }
 
     static func chooseOpenURL() -> URL? {
+        NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
@@ -28,10 +49,13 @@ enum ProjectFilePanel {
         panel.allowsMultipleSelection = false
         panel.prompt = L10n.Panel.open
         panel.title = L10n.Panel.openTitle
-        return panel.runModal() == .OK ? panel.url : nil
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        _ = url.startAccessingSecurityScopedResource()
+        return url
     }
 
     static func chooseAudioFilesForImport() -> [URL]? {
+        NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false

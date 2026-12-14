@@ -61,8 +61,16 @@ struct SectionAssignSheetView: View {
                 SectionLyricLinkSheet(viewModel: viewModel, section: section)
             }
         }
+        .sheet(isPresented: $viewModel.isSectionMediaLinkSheetPresented, onDismiss: {
+            viewModel.sectionIDForMediaLink = nil
+        }) {
+            if let section = viewModel.sectionForMediaLink {
+                SectionMediaLinkSheet(viewModel: viewModel, section: section)
+            }
+        }
         .task {
             await viewModel.refreshLyricCatalog()
+            await viewModel.refreshShowMediaCatalog()
         }
     }
 
@@ -78,7 +86,7 @@ struct SectionAssignSheetView: View {
             } else if let catalog = viewModel.lyricCatalog {
                 Text(L10n.Lyric.slidesCount(catalog.slides.count, title: catalog.lyricTitle))
             } else {
-                Text(viewModel.lyricSyncErrorMessage ?? L10n.Lyric.notOnNetwork)
+                Text(viewModel.lyricSyncErrorMessage ?? L10n.Lyric.openInShowHint)
             }
 
             Spacer(minLength: 0)
@@ -170,6 +178,33 @@ private struct SectionAssignCardView: View {
                 .padding(.vertical, 10)
             }
             .buttonStyle(.plain)
+
+            Rectangle().fill(DAWTheme.border).frame(height: 1)
+
+            Button {
+                viewModel.presentMediaLinkSheet(for: section.id)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(section.hasShowMediaLink ? DAWTheme.playhead : DAWTheme.textSecondary)
+
+                    Text(mediaLabel)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(section.hasShowMediaLink ? DAWTheme.textPrimary : DAWTheme.textSecondary)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 0)
+
+                    Text(section.hasShowMediaLink ? L10n.Common.change : L10n.Media.mediaShort)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(DAWTheme.textSecondary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+            }
+            .buttonStyle(.plain)
         }
         .frame(width: 168)
         .background(DAWTheme.surfaceElevated)
@@ -199,5 +234,15 @@ private struct SectionAssignCardView: View {
             return L10n.Lyric.unavailable
         }
         return viewModel.lyricSlideLabel(for: section, catalog: viewModel.lyricCatalog)
+    }
+
+    private var mediaLabel: String {
+        if viewModel.isLoadingShowMediaCatalog {
+            return L10n.Media.loading
+        }
+        guard viewModel.showMediaCatalog != nil else {
+            return L10n.Media.notFound
+        }
+        return viewModel.showMediaLabel(for: section, catalog: viewModel.showMediaCatalog)
     }
 }

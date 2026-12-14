@@ -25,7 +25,7 @@ struct ProjectArchiveTests {
             )
         ]
 
-        let fileURL = tempDirectory.appendingPathComponent("Project.simpleplay")
+        let fileURL = tempDirectory.appendingPathComponent("Project.lvoqplay")
         try LvoqPlaybackProjectArchive.write(manifest: manifest, assets: assets, to: fileURL)
 
         let loaded = try LvoqPlaybackProjectArchive.read(from: fileURL)

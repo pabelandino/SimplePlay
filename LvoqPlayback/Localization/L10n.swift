@@ -190,6 +190,7 @@ enum L10n {
         static var notFoundBody: String { text("lyric.not_found_body") }
         static var notOnNetwork: String { text("lyric.not_on_network") }
         static var unavailable: String { text("lyric.unavailable") }
+        static var openInShowHint: String { text("lyric.open_in_show_hint") }
         static var assignEachSection: String { text("lyric.assign_each_section") }
         static var assignEachCard: String { text("lyric.assign_each_card") }
         static var assignPadsHelp: String { text("lyric.assign_pads_help") }
@@ -245,6 +246,63 @@ enum L10n {
 
         static func accessibilityAssign(_ name: String) -> String {
             format("lyric.a11y.assign", name)
+        }
+    }
+
+    enum Media {
+        static var title: String { text("media.title") }
+        static var notAssigned: String { text("media.not_assigned") }
+        static var assign: String { text("media.assign") }
+        static var change: String { text("media.change") }
+        static var cardsFootnote: String { text("media.cards_footnote") }
+        static var assignTitle: String { text("media.assign_title") }
+        static var clearLink: String { text("media.clear_link") }
+        static var loading: String { text("media.loading") }
+        static var notFound: String { text("media.not_found") }
+        static var notFoundBody: String { text("media.not_found_body") }
+        static var emptyLibrary: String { text("media.empty_library") }
+        static var linkedItem: String { text("media.linked_item") }
+        static var mediaShort: String { text("media.short") }
+        static var filter: String { text("media.filter") }
+        static var filterAll: String { text("media.filter_all") }
+        static var filterImages: String { text("media.filter_images") }
+        static var filterVideos: String { text("media.filter_videos") }
+        static var imageBadge: String { text("media.badge_image") }
+        static var videoBadge: String { text("media.badge_video") }
+        static var imagePrefix: String { text("media.prefix_image") }
+        static var videoPrefix: String { text("media.prefix_video") }
+        static var missingInShow: String { text("media.missing_in_show") }
+
+        static func linkToSection(_ name: String) -> String {
+            format("media.link_to_section", name)
+        }
+
+        static func tapItem(_ name: String) -> String {
+            format("media.tap_item", name)
+        }
+
+        static func header(section: String, count: Int) -> String {
+            format("media.header", section, count)
+        }
+
+        static func accessibilityChange(_ name: String) -> String {
+            format("media.a11y.change", name)
+        }
+
+        static func accessibilityAssign(_ name: String) -> String {
+            format("media.a11y.assign", name)
+        }
+
+        static func missingLabel(_ name: String) -> String {
+            format("media.missing_label", name)
+        }
+
+        static func unavailableForSection(_ sectionName: String, reason: String) -> String {
+            format("media.unavailable_for_section", sectionName, reason)
+        }
+
+        static func staleLinksDetected(_ sectionNames: String) -> String {
+            format("media.stale_links_detected", sectionNames)
         }
     }
 
@@ -427,6 +485,7 @@ enum L10n {
         static var emptyResponse: String { text("error.empty_response") }
         static var noHost: String { text("error.no_host") }
         static var unexpectedResponse: String { text("error.unexpected_response") }
+        static var syncTimedOut: String { text("error.sync_timed_out") }
 
         static func clipLoad(name: String, reason: String) -> String {
             format("error.clip_load", name, reason)
