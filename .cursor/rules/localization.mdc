@@ -1,0 +1,32 @@
+---
+description: Every new control, window, or user-visible string must ship in English, Spanish, and Portuguese
+alwaysApply: true
+---
+
+# Multilingual UI text
+
+Any new or edited control, window, sheet, alert, menu, tooltip, or accessibility label that shows text must be localized before the change is done. Shipped languages are `en`, `es`, and `pt` (`AppLocale`).
+
+## Do
+
+- Add a key in `L10n` (`LvoqPlayback/Localization/L10n.swift`), grouped by feature.
+- Add that key to `LvoqPlayback/Localization/Localizable.xcstrings` with `en`, `es`, and `pt` values, each `state: translated`.
+- Read the string through `L10n` when the view is displayed, so changing language in Settings updates it.
+- System prompts (permission dialogs) go in `InfoPlist.xcstrings` for the same three languages.
+
+## Do not
+
+- Hardcode user-visible English in `Text`, `Button`, `Label`, `navigationTitle`, alerts, menus, placeholders, help, or accessibility labels.
+- Call `String(localized:locale:)`. It ignores the locale and stays in English. `L10n` already uses the `xx.lproj` bundle.
+- Add a string for only one language and leave the others for later.
+- Cache a translated string in a view model at init. Resolve it when the UI renders.
+
+```swift
+// Bad
+Button("Save") { viewModel.saveProject() }
+
+// Good
+Button(L10n.Common.save) { viewModel.saveProject() }
+```
+
+To add a language later: extend `AppLocale`, fill `Localizable.xcstrings` and `InfoPlist.xcstrings`, and register it in the project `knownRegions`.

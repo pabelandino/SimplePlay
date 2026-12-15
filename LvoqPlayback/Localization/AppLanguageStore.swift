@@ -20,8 +20,8 @@ final class AppLanguageStore {
     var languageCode: String? {
         didSet {
             guard languageCode != oldValue else { return }
-            revision &+= 1
             persist()
+            revision &+= 1
         }
     }
 

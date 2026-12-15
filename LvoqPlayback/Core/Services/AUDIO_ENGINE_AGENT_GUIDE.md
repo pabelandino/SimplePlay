@@ -29,6 +29,14 @@ Reference commit when iPad sync was stable: **`584a4ad`** (Lyriora WiFi sync). P
 | Engine won’t start on reopen | `AudioEngineServiceIOS` (session category/options), ViewModel fallback for missing USB device | `engine.prepare()` loops, aggressive session property calls |
 | Meters / TimePitch bypass | `AudioEngineService` meter + node graph sections | Playback strategies |
 
+## Pitch UI is paused
+
+Track pitch is **not in use until further notice**. Do not put it back in the toolbar or in Settings.
+
+- Hidden on purpose: the tuning-fork control is no longer in `TopToolbarView`, and the Pitch Track section was removed from `PropertiesSidebarView`. `TrackPitchControlView` stays in the project so the controls can return later.
+- The `AVAudioUnitTimePitch` node stays in the graph. Neutral bypass is part of gapless section splices. Do not remove that node just because the controls are hidden.
+- Saved `pitchSemitones` / `isPitchEnabled` stay on the project model. New tracks remain pitch-off.
+
 ## iOS session rules (critical)
 
 These caused **`SessionCore.mm:546 Failed to set properties, error: 4294967246`** (`paramErr` / -50):

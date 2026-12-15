@@ -7,9 +7,11 @@ import SwiftUI
 
 struct WorkspaceView: View {
     @Bindable var viewModel: WorkspaceViewModel
+    @Bindable private var language = AppLanguageStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        let _ = language.revision
         Group {
 #if os(iOS)
             if DAWTheme.isPhone {

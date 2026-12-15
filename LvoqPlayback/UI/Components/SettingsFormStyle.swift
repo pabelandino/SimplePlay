@@ -67,8 +67,13 @@ struct SettingsMenuRow<Selection: Hashable>: View {
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(DAWTheme.textSecondary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

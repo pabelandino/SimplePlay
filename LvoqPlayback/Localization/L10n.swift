@@ -14,7 +14,7 @@ enum L10n {
         String(
             localized: String.LocalizationValue(key),
             table: table,
-            locale: AppLocalization.resolvedLocale
+            bundle: AppLocalization.localizedBundle
         )
     }
 

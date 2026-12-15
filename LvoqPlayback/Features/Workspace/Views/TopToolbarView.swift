@@ -122,7 +122,6 @@ struct TopToolbarView: View {
             if !usesCompactToolbarActions {
                 wrapLayoutButton
             }
-            TrackPitchControlView(viewModel: viewModel, compact: usesCompactToolbarActions)
 
             settingsButton
             openButton

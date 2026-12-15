@@ -9,6 +9,7 @@ import SwiftUI
 /// In-app language override. When `preferredLanguageCode` is `nil`, the app follows the system.
 enum AppLocalization {
     private(set) static var preferredLanguageCode: String?
+    private static var bundleCache: (code: String?, bundle: Bundle)?
 
     static func apply(preferredLanguageCode code: String?) {
         let normalized: String?
@@ -18,6 +19,26 @@ enum AppLocalization {
             normalized = nil
         }
         preferredLanguageCode = normalized
+        bundleCache = nil
+    }
+
+    /// `String(localized:locale:)` ignores the locale and stays on the development language.
+    /// The compiled `xx.lproj` bundle is the lookup that actually switches language.
+    static var localizedBundle: Bundle {
+        let code = preferredLanguageCode
+        if let bundleCache, bundleCache.code == code {
+            return bundleCache.bundle
+        }
+        let bundle: Bundle
+        if let code,
+           let path = Bundle.main.path(forResource: code, ofType: "lproj"),
+           let localized = Bundle(path: path) {
+            bundle = localized
+        } else {
+            bundle = .main
+        }
+        bundleCache = (code, bundle)
+        return bundle
     }
 
     static var resolvedLocale: Locale {

@@ -17,7 +17,6 @@ struct PropertiesSidebarView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     languageSettings
                     audioSettings
-                    trackPitch
                     sectionEditor
                     selectedMarkerEditor
                     selectionInfo
@@ -144,96 +143,6 @@ struct PropertiesSidebarView: View {
                 }
             }
         )
-    }
-
-    private var trackPitch: some View {
-        SidebarPanel(title: L10n.Pitch.title, icon: "tuningfork") {
-            if viewModel.project.tracks.isEmpty {
-                SettingsFootnote(text: L10n.Pitch.empty)
-            } else {
-                SettingsFootnote(
-                    text: L10n.Pitch.footnote
-                )
-
-                if viewModel.project.tracks.count > 1 {
-                    SettingsMenuRow(
-                        title: L10n.Pitch.track,
-                        options: viewModel.project.tracks.map { ($0.id, $0.displayName) },
-                        selection: selectedTrackIDBinding
-                    )
-                } else if let track = viewModel.activePitchTrack {
-                    SettingsValueRow(title: L10n.Pitch.track, value: track.displayName)
-                }
-
-                HStack {
-                    Text(L10n.Pitch.label)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(DAWTheme.textSecondary)
-                    Spacer(minLength: 8)
-                    SettingsBadge(text: pitchLabel, isHighlighted: !pitchIsOriginal)
-                }
-
-                Slider(
-                    value: selectedTrackPitchBinding,
-                    in: PitchShiftSettings.minSemitones...PitchShiftSettings.maxSemitones,
-                    step: 0.5
-                )
-                .tint(DAWTheme.accent)
-
-                HStack {
-                    Text(L10n.Pitch.minusFive)
-                    Spacer()
-                    Text(L10n.Common.original)
-                    Spacer()
-                    Text(L10n.Pitch.plusFive)
-                }
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(DAWTheme.textSecondary)
-
-                Button(L10n.Pitch.reset) {
-                    viewModel.resetSelectedTrackPitch()
-                }
-                .buttonStyle(DAWSecondaryButtonStyle())
-                .disabled(pitchIsOriginal)
-            }
-        }
-    }
-
-    private var selectedTrackIDBinding: Binding<UUID> {
-        Binding(
-            get: {
-                if let selected = viewModel.selectedTrackIDForPitch,
-                   viewModel.project.tracks.contains(where: { $0.id == selected }) {
-                    return selected
-                }
-                if let active = viewModel.activePitchTrack?.id {
-                    return active
-                }
-                return viewModel.project.tracks[0].id
-            },
-            set: { viewModel.selectedTrackIDForPitch = $0 }
-        )
-    }
-
-    private var selectedTrackPitchBinding: Binding<Double> {
-        Binding(
-            get: { viewModel.activePitchTrack?.pitchSemitones ?? 0 },
-            set: { viewModel.setSelectedTrackPitch($0) }
-        )
-    }
-
-    private var pitchIsOriginal: Bool {
-        !(viewModel.activePitchTrack?.isPitchEnabled ?? false)
-    }
-
-    private var pitchLabel: String {
-        guard viewModel.activePitchTrack?.isPitchEnabled == true else {
-            return L10n.Pitch.originalOff
-        }
-        let semitones = viewModel.activePitchTrack?.pitchSemitones ?? 0
-        if abs(semitones) < 0.001 { return L10n.Pitch.originalZero }
-        let sign = semitones > 0 ? "+" : ""
-        return "\(sign)\(String(format: "%.1f", semitones)) st"
     }
 
     private var selectedSection: ArrangementSection? {

@@ -7,9 +7,11 @@ import SwiftUI
 
 struct WorkspaceSettingsView: View {
     @Bindable var viewModel: WorkspaceViewModel
+    @Bindable private var language = AppLanguageStore.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let _ = language.revision
         VStack(spacing: 0) {
             settingsHeader
                 .zIndex(1)
