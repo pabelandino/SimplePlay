@@ -243,6 +243,7 @@ struct TransportBarView: View {
             Capsule().stroke(DAWTheme.border, lineWidth: 1)
         }
         .frame(maxWidth: usesPhoneDock ? .infinity : nil)
+        .appTourAnchor(.transport)
     }
 
     private func transportCircleButton(

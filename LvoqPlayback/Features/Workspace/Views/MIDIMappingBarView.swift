@@ -143,6 +143,7 @@ struct MIDIMappingBarView: View {
                     .foregroundStyle(DAWTheme.textPrimary)
             }
             .buttonStyle(.plain)
+            .appTourAnchor(.midi)
 
             if !isCompact || viewModel.isMIDIMappingExpanded {
                 devicePicker
@@ -266,6 +267,7 @@ struct MIDIMappingBarView: View {
         .help(viewModel.isMIDIMappingAssignModeEnabled
             ? L10n.MIDI.stopAssigning
             : L10n.Lyric.assignPadsHelp)
+        .appTourAnchor(.show)
     }
 
     private var assignModeToggleTitle: String {

@@ -38,6 +38,7 @@ final class WorkspaceViewModel {
     var isDropTargeted = false
     var importNoticeMessage: String?
     var showSettings = false
+    var isAppTourPresented = false
     var showMixerPanel = false
     var showResetSessionConfirmation = false
     var showNewProjectConfirmation = false
@@ -1059,6 +1060,16 @@ final class WorkspaceViewModel {
         }
         guard isPlaying else { return }
         startPlaybackTimer()
+    }
+
+    func presentAppTour() {
+        showSettings = false
+        isAppTourPresented = true
+    }
+
+    func completeAppTour() {
+        AppTourStore.markCompleted()
+        isAppTourPresented = false
     }
 
     func activateLvoqShowSync() {

@@ -76,6 +76,7 @@ struct TimelineWorkspacePanel: View {
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: viewModel.isTimelineWrappedCompact)
+            .appTourAnchor(.timeline)
             .onAppear {
                 viewModel.updateTimelineViewportWidth(geometry.size.width - trackHeaderWidth)
                 viewModel.updateTrackRowHeightForInteraction(trackRowHeight)
@@ -423,6 +424,7 @@ private struct PinnedTimelineHeaderStrip: View {
         .overlay(alignment: .trailing) {
             Rectangle().fill(DAWTheme.border).frame(width: 1)
         }
+        .appTourAnchor(.sections)
     }
 }
 

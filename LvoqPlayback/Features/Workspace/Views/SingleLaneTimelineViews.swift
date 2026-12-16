@@ -162,5 +162,6 @@ struct SingleLaneMarkerHeaderCell: View {
         .overlay(alignment: .trailing) {
             Rectangle().fill(DAWTheme.border).frame(width: 1)
         }
+        .appTourAnchor(.sections)
     }
 }

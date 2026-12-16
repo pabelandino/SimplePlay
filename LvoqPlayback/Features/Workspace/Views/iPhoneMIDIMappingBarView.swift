@@ -54,6 +54,7 @@ struct iPhoneMIDIMappingBarView: View {
                     .foregroundStyle(DAWTheme.textPrimary)
                 }
                 .buttonStyle(.plain)
+                .appTourAnchor(.midi)
 
                 if viewModel.isMIDIMappingExpanded {
                     devicePickerButton
@@ -116,6 +117,7 @@ struct iPhoneMIDIMappingBarView: View {
                 }
         }
         .buttonStyle(.plain)
+        .appTourAnchor(.show)
     }
 
     private var historyControls: some View {

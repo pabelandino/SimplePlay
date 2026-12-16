@@ -535,4 +535,41 @@ enum L10n {
         static var fx: String { text("role.fx") }
         static var unknown: String { text("role.unknown") }
     }
+
+    enum AppTour {
+        static var skip: String { text("appTour.skip") }
+        static var next: String { text("appTour.next") }
+        static var done: String { text("appTour.done") }
+        static var settingsTitle: String { text("appTour.settings.title") }
+        static var settingsAction: String { text("appTour.settings.action") }
+        static var settingsFooter: String { text("appTour.settings.footer") }
+        static var welcomeTitle: String { text("appTour.welcome.title") }
+        static var welcomeBody: String { text("appTour.welcome.body") }
+        static var welcomeHighlight: String { text("appTour.welcome.highlight") }
+        static var tracksTitle: String { text("appTour.tracks.title") }
+        static var tracksBody: String { text("appTour.tracks.body") }
+        static var tracksHighlight: String { text("appTour.tracks.highlight") }
+        static var sectionsTitle: String { text("appTour.sections.title") }
+        static var sectionsBody: String { text("appTour.sections.body") }
+        static var sectionsHighlight: String { text("appTour.sections.highlight") }
+        static var transportTitle: String { text("appTour.transport.title") }
+        static var transportBody: String { text("appTour.transport.body") }
+        static var transportHighlight: String { text("appTour.transport.highlight") }
+        static var midiTitle: String { text("appTour.midi.title") }
+        static var midiBody: String { text("appTour.midi.body") }
+        static var midiHighlight: String { text("appTour.midi.highlight") }
+        static var showTitle: String { text("appTour.show.title") }
+        static var showBody: String { text("appTour.show.body") }
+        static var showHighlight: String { text("appTour.show.highlight") }
+        static var toolsTitle: String { text("appTour.tools.title") }
+        static var toolsBody: String { text("appTour.tools.body") }
+        static var toolsHighlight: String { text("appTour.tools.highlight") }
+        static var settingsStepTitle: String { text("appTour.settingsStep.title") }
+        static var settingsStepBody: String { text("appTour.settingsStep.body") }
+        static var settingsStepHighlight: String { text("appTour.settingsStep.highlight") }
+
+        static func progress(current: Int, total: Int) -> String {
+            format("appTour.progress", current, total)
+        }
+    }
 }

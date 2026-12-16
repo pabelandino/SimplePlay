@@ -16,6 +16,7 @@ struct PropertiesSidebarView: View {
             GlassEffectContainer(spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     languageSettings
+                    appTourSettings
                     audioSettings
                     sectionEditor
                     selectedMarkerEditor
@@ -315,6 +316,18 @@ struct PropertiesSidebarView: View {
             SettingsFootnote(
                 text: L10n.File.sessionFootnote
             )
+        }
+    }
+
+    private var appTourSettings: some View {
+        SidebarPanel(title: L10n.AppTour.settingsTitle, icon: "sparkles") {
+            Button(L10n.AppTour.settingsAction) {
+                viewModel.presentAppTour()
+            }
+            .buttonStyle(DAWSecondaryButtonStyle())
+            .frame(maxWidth: .infinity)
+
+            SettingsFootnote(text: L10n.AppTour.settingsFooter)
         }
     }
 

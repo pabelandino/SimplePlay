@@ -45,6 +45,7 @@ struct iPhoneTimelinePanel: View {
                 }
             }
             .clipped()
+            .appTourAnchor(.timeline)
             .onAppear {
                 updateViewportWidth(geometry.size.width)
             }
@@ -150,10 +151,10 @@ struct iPhoneTimelinePanel: View {
         }
     }
 
-    @ViewBuilder
     private var phoneTrackHeaderColumn: some View {
-        if showsSingleLane {
-            SingleLaneTrackHeaderCell(
+        Group {
+            if showsSingleLane {
+                SingleLaneTrackHeaderCell(
                 viewModel: viewModel,
                 width: trackHeaderWidth,
                 rowHeight: singleLaneHeight,
@@ -177,6 +178,8 @@ struct iPhoneTimelinePanel: View {
                 Rectangle().fill(DAWTheme.border).frame(width: 1)
             }
         }
+        }
+        .appTourAnchor(.tracks)
     }
 
     private var phoneTimelineScroll: some View {
@@ -378,6 +381,7 @@ private struct iPhoneSectionsLabelHeaderCell: View {
         .overlay(alignment: .trailing) {
             Rectangle().fill(DAWTheme.border).frame(width: 1)
         }
+        .appTourAnchor(.sections)
     }
 }
 

@@ -118,6 +118,254 @@
         }
       }
     },
+    "appTour.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Listo" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Concluir" } }
+      }
+    },
+    "appTour.midi.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connect a pad controller, then map notes so each pad triggers a section." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Conecta un controlador de pads y asigna notas para que cada pad dispare una sección." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Conecte um controlador de pads e mapeie notas para que cada pad dispare uma seção." } }
+      }
+    },
+    "appTour.midi.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mapping" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Mapeo" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Mapeamento" } }
+      }
+    },
+    "appTour.midi.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "MIDI controller" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Controlador MIDI" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Controlador MIDI" } }
+      }
+    },
+    "appTour.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Next" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Siguiente" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Seguinte" } }
+      }
+    },
+    "appTour.progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld of %lld" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "%lld de %lld" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "%lld de %lld" } }
+      }
+    },
+    "appTour.sections.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drag in the Sections lane to mark a verse, chorus, or any cue. Tap a marker to jump there live." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Arrastra en el carril Secciones para marcar un verso, un coro o cualquier cue. Toca un marcador para saltar ahí en vivo." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Arraste na faixa Seções para marcar um verso, um refrão ou qualquer cue. Toque um marcador para pular até lá ao vivo." } }
+      }
+    },
+    "appTour.sections.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drag to mark" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Arrastra para marcar" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Arraste para marcar" } }
+      }
+    },
+    "appTour.sections.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Section markers" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Marcadores de sección" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Marcadores de seção" } }
+      }
+    },
+    "appTour.settings.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show the tour again" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Ver el recorrido de nuevo" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Ver o tour de novo" } }
+      }
+    },
+    "appTour.settings.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Walk through the timeline, tracks, section markers, playback, MIDI, Lvoq Show, edit tools, and settings whenever you want." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Repasa la línea de tiempo, las pistas, los marcadores de sección, la reproducción, MIDI, Lvoq Show, las herramientas y los ajustes cuando quieras." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Revise a linha do tempo, as faixas, os marcadores de seção, a reprodução, o MIDI, o Lvoq Show, as ferramentas e os ajustes quando quiser." } }
+      }
+    },
+    "appTour.settings.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "App tour" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Recorrido" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Tour" } }
+      }
+    },
+    "appTour.settingsStep.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the output interface, sample rate, and language. Open this tour again from Settings." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Elige la interfaz de salida, la frecuencia de muestreo y el idioma. Vuelve a abrir este recorrido desde Ajustes." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Escolha a interface de saída, a taxa de amostragem e o idioma. Abra este tour de novo em Ajustes." } }
+      }
+    },
+    "appTour.settingsStep.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open settings" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Abrir ajustes" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Abrir ajustes" } }
+      }
+    },
+    "appTour.settingsStep.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Ajustes" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Ajustes" } }
+      }
+    },
+    "appTour.show.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Assign a section to send its lyric slide and media to Lvoq Show on the same network." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Asigna una sección para enviar su diapositiva y sus medios a Lvoq Show en la misma red." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Atribua uma seção para enviar o slide e a mídia ao Lvoq Show na mesma rede." } }
+      }
+    },
+    "appTour.show.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Assign sections" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Asignar secciones" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Atribuir seções" } }
+      }
+    },
+    "appTour.show.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Lvoq Show" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Lvoq Show" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Lvoq Show" } }
+      }
+    },
+    "appTour.skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Skip" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Omitir" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Pular" } }
+      }
+    },
+    "appTour.tracks.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add an empty track or import stems. Mute, solo, and arrange each lane." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Agrega una pista vacía o importa stems. Silencia, haz solo y arregla cada canal." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Adicione uma faixa vazia ou importe stems. Silencie, faça solo e organize cada canal." } }
+      }
+    },
+    "appTour.tracks.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Import audio" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Importar audio" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Importar áudio" } }
+      }
+    },
+    "appTour.tracks.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tracks" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Pistas" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Faixas" } }
+      }
+    },
+    "appTour.transport.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Play, pause, and stop from here. Playback follows the audio clock." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Reproduce, pausa y detén desde aquí. La reproducción sigue el reloj de audio." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Reproduza, pause e pare por aqui. A reprodução segue o relógio de áudio." } }
+      }
+    },
+    "appTour.transport.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Play" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Reproducir" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Reproduzir" } }
+      }
+    },
+    "appTour.transport.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Playback" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Reproducción" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Reprodução" } }
+      }
+    },
+    "appTour.tools.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The arrow selects. The hand moves clips. Scissors splits, and crop trims the edges." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "La flecha selecciona. La mano mueve los clips. Las tijeras cortan y el recorte ajusta los bordes." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "A seta seleciona. A mão move os clipes. A tesoura divide e o corte ajusta as bordas." } }
+      }
+    },
+    "appTour.tools.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Arrow tool" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Herramienta flecha" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Ferramenta seta" } }
+      }
+    },
+    "appTour.tools.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit tools" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Herramientas" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Ferramentas" } }
+      }
+    },
+    "appTour.welcome.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This is the timeline. Tracks, section markers, and the playhead all live here." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Esta es la línea de tiempo. Aquí viven las pistas, los marcadores de sección y el cursor de reproducción." } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Esta é a linha do tempo. As faixas, os marcadores de seção e o cursor de reprodução ficam aqui." } }
+      }
+    },
+    "appTour.welcome.highlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timeline" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Línea de tiempo" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Linha do tempo" } }
+      }
+    },
+    "appTour.welcome.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your arrangement" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Tu arreglo" } },
+        "pt" : { "stringUnit" : { "state" : "translated", "value" : "Seu arranjo" } }
+      }
+    },
     "app.display_name" : {
       "comment" : "User-visible product name.",
       "extractionState" : "manual",

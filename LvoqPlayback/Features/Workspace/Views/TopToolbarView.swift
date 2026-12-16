@@ -101,6 +101,7 @@ struct TopToolbarView: View {
                 addTrackMenu
             }
         }
+        .appTourAnchor(.tools)
     }
 
     private var addTrackMenu: some View {
@@ -115,6 +116,7 @@ struct TopToolbarView: View {
             toolButton("plus")
         }
         .accessibilityLabel(L10n.Timeline.addTrack)
+        .appTourAnchor(.tracks)
     }
 
     private var actionButtons: some View {
@@ -135,10 +137,12 @@ struct TopToolbarView: View {
             toolbarIconButton(systemName: "gearshape", accessibilityLabel: L10n.Settings.title) {
                 viewModel.showSettings = true
             }
+            .appTourAnchor(.settings)
         } else {
             toolbarLabeledButton(title: L10n.Settings.title, systemName: "gearshape", help: L10n.Settings.title) {
                 viewModel.showSettings = true
             }
+            .appTourAnchor(.settings)
         }
     }
 
